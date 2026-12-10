@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictées GLD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Playwrite+FR+Moderne:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, for 9-year-olds and their teacher: calm, clear, friendly
+   IDEA a French school notebook (cahier Seyès): blue ruling, red margin, coloured-pencil corrections
+   PICTURE pupil: the ruled page with each error coloured by kind; teacher: the class progress curve
+   COLOUR white paper, ink blue #1d3fa0, margin red, one coloured pencil per kind of error; night = ink-black paper
+   TYPE Playwrite FR Moderne (school cursive) for titles only + Andika (made for young readers)
+   LAYOUT pupil: level panel left, notebook right, exercise under it; teacher: figures, curve + error bars, then the class table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1424);--paper:light-dark(#ffffff,#151b30);--ink:light-dark(#172036,#e8ecf8);--soft:light-dark(#5a6482,#a6aecb);--blue:light-dark(#1d3fa0,#8fa8ff);--blue-bg:light-dark(#eaf0ff,#1d2647);--red:light-dark(#d7263d,#ff6b7d);--ok:light-dark(#1d3fa0,#8fa8ff);--rule:light-dark(#c9cdf0,#2b3358);--rule-s:light-dark(#9aa3e6,#3d4778);--line:light-dark(#dfe3f2,#283050);
+--c-pluriel:light-dark(#d9480f,#ff8a4c);--c-homo:light-dark(#7b2cbf,#c39bff);--c-verbe:light-dark(#c9184a,#ff6b8b);--c-accent:light-dark(#0b7a75,#4fd1c5);--c-maj:light-dark(#8a5a00,#e8b75a);--c-ponct:light-dark(#3f4a6e,#a9b4dc);--c-oubli:light-dark(#5c5c5c,#b8b8b8);--c-lex:light-dark(#1d5fd0,#7fb0ff);--c-sujet:light-dark(#2b7a0b,#8fd16a);--c-virg:light-dark(#6b5b95,#c2b5e8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Andika,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+h2{font-size:22px}
+.script{font-family:"Playwrite FR Moderne",cursive;font-weight:400}
+.top{background:var(--blue);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font-size:26px;flex:1}
+.top .who{font-size:15px;opacity:.9}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue)}
+.top .btn{border-color:#fff;background:transparent;color:#fff}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+.note{font-size:14px;color:var(--soft)}
+.seyes{background-color:var(--paper);background-image:linear-gradient(90deg,transparent 56px,var(--red) 56px,var(--red) 58px,transparent 58px),repeating-linear-gradient(180deg,transparent 0 31px,var(--rule-s) 31px 32px),repeating-linear-gradient(180deg,transparent 0 7px,var(--rule) 7px 8px),repeating-linear-gradient(90deg,transparent 0 31px,var(--rule) 31px 32px);background-position:0 0,0 6px,0 6px,58px 0}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:20px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=password],select,textarea.plain{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:17px}
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:stretch}
+.login .page{border-radius:14px;border:1px solid var(--line);padding:32px 24px 32px 78px;min-height:420px;display:flex;flex-direction:column;justify-content:center}
+.login .page h2{font-size:clamp(32px,5vw,48px);color:var(--blue);margin-bottom:12px}
+.login .page p{font-size:19px;line-height:32px;margin:0}
+.err{color:var(--red);font-weight:700;min-height:1.5em;margin:10px 0 0}
+.quick{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stu{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.lvl{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.lvl b{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--blue);color:#fff;font-size:30px;flex:none}
+.lvl span{font-size:15px;color:var(--soft)}
+.list{list-style:none;margin:16px 0 0;padding:0 4px 0 0;display:grid;gap:8px;max-height:min(62vh,620px);overflow-y:auto}
+.list .dom{font-size:13px;font-weight:700;color:var(--soft);margin-top:8px}
+details.lv{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:4px 14px}
+details.lv summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700}
+details.lv[open]{padding-bottom:14px}
+details.lv .card{margin-top:10px}
+.list button{width:100%;text-align:left;min-height:52px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.list button[aria-current=true]{border-color:var(--blue);background:var(--blue-bg)}
+.pill{font-size:14px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--blue-bg);color:var(--blue);white-space:nowrap}
+.pill.todo{background:transparent;border:1px dashed var(--soft);color:var(--soft)}
+.sheet{border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.sheet-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+.sheet-head h2{font-size:30px;color:var(--blue);flex:1 1 220px}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.play svg{width:28px;height:28px}
+.play:disabled{opacity:.4;cursor:not-allowed}
+.play.small{width:48px;height:48px;background:var(--blue)}.play.small svg{width:22px;height:22px}
+.grp{font-weight:700;color:var(--blue);white-space:nowrap}
+.counter{font-size:15px;color:var(--soft)}
+.hints{padding:10px 20px;background:var(--blue-bg);font-size:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hints em{font-style:normal;font-weight:700;background:var(--paper);border-radius:6px;padding:0 8px}
+.sentences{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line)}
+.sentences .btn{min-height:40px;padding:4px 12px;font-size:15px}
+textarea.write{display:block;width:100%;min-height:288px;border:0;resize:vertical;padding:6px 16px 6px 72px;font:22px/32px Andika,sans-serif;color:var(--blue)}
+.sheet-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line);background:var(--paper)}
+.corr{padding:14px 20px 20px 72px;font-size:22px;line-height:48px;min-height:200px}
+.corr .w{white-space:nowrap}
+.corr .bad{text-decoration:line-through;text-decoration-thickness:2px;font-weight:700}
+.corr .fix{font-weight:700;position:relative;top:-.6em;font-size:.8em;margin-left:3px}
+.corr .miss{font-weight:700;border-bottom:3px dashed currentColor}
+.corr .extra{text-decoration:line-through;text-decoration-thickness:2px}
+/* Lecture facilitée (dys) : police OpenDyslexic, grands caractères, b d p q en couleur */
+@font-face{font-family:OpenDyslexic;src:url(fonts/OpenDyslexic-Regular.woff) format('woff');font-display:swap}
+@font-face{font-family:OpenDyslexic;font-weight:700;src:url(fonts/OpenDyslexic-Bold.woff) format('woff');font-display:swap}
+:root{--l-b:light-dark(#d7263d,#ff6b7d);--l-d:light-dark(#1d5fd0,#7fb0ff);--l-p:light-dark(#1f8a3a,#6fdc8c);--l-q:light-dark(#c25e00,#ffb05c)}
+.dl-b{color:var(--l-b)!important}.dl-d{color:var(--l-d)!important}.dl-p{color:var(--l-p)!important}.dl-q{color:var(--l-q)!important}
+.dysbtn{min-height:44px;border-radius:10px;border:2px solid var(--blue);background:var(--paper);color:var(--blue);font:700 16px Andika,sans-serif;padding:6px 12px;cursor:pointer}
+.dysbtn[aria-pressed="true"]{background:var(--blue);color:#fff}
+.wbox{position:relative}
+.mirror{display:none}
+.dys #work,.dys #work button,.dys #work input{font-family:OpenDyslexic,Andika,sans-serif}
+.dys #work .script{font-family:OpenDyslexic,Andika,sans-serif;font-weight:700;font-size:26px}
+.dys #work .hints{font-size:24px;line-height:1.8}
+.dys #work .corr{font-size:30px;line-height:84px;letter-spacing:.03em;word-spacing:.25em;background-image:none}
+.dys #work .items .q{font-size:24px;line-height:1.8}
+.dys #work .choices button,.dys #work .cp{font-size:24px!important}
+.dys #work .rule{font-size:20px;line-height:1.7}
+.dys textarea.write,.dys .mirror{font:32px/64px OpenDyslexic,Andika,sans-serif;letter-spacing:.03em;word-spacing:.25em;padding:6px 16px 6px 72px;white-space:pre-wrap;overflow-wrap:break-word}
+.dys textarea.write{position:relative;z-index:1;background:transparent!important;color:transparent;caret-color:var(--ink);min-height:390px}
+.dys textarea.write::placeholder{color:var(--soft)}
+.dys .mirror{display:block;position:absolute;inset:0;overflow:hidden;color:var(--blue);pointer-events:none;background:var(--paper) linear-gradient(90deg,transparent 56px,var(--red) 56px,var(--red) 58px,transparent 58px);background-image:linear-gradient(90deg,transparent 56px,var(--red) 56px,var(--red) 58px,transparent 58px),repeating-linear-gradient(180deg,transparent 0 63px,var(--rule-s) 63px 64px)}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;border-top:1px solid var(--line);background:var(--paper)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:3px 10px;border-radius:99px;border:2px solid currentColor;white-space:nowrap;background:var(--paper)}
+.chip i{width:10px;height:10px;border-radius:50%;background:currentColor}
+button.chip{cursor:pointer;min-height:36px}
+button.chip[aria-pressed=true]{background:currentColor}
+button.chip[aria-pressed=true] span{color:var(--paper)}
+button.chip[aria-pressed=true] i{background:var(--paper)}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score strong{font-family:"Playwrite FR Moderne",cursive;font-weight:400;font-size:44px;color:var(--red);line-height:1}
+.ex{margin-top:20px;border-radius:14px;border:2px solid var(--exc,var(--blue));overflow:hidden}
+.ex-head{padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--exc) 12%,var(--paper))}
+.ex-head h2{color:var(--exc)}
+.rule{padding:12px 20px;border-bottom:1px solid var(--line);font-size:16px;background:var(--paper)}
+.items{list-style:none;margin:0;padding:0;background:var(--paper)}
+.items li{padding:14px 20px;border-bottom:1px solid var(--line)}
+.items .q{font-size:20px;margin-bottom:10px}
+.items .q u{text-decoration:none;display:inline-block;min-width:3.5em;border-bottom:3px solid var(--exc);text-align:center;font-weight:700;color:var(--exc)}
+.items .own{font-size:13px;font-weight:700;color:var(--exc);margin-left:6px}
+.choices{display:flex;flex-wrap:wrap;gap:10px}
+.choices button{min-height:48px;min-width:4.5em;padding:6px 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:19px;cursor:pointer}
+.choices button:hover:not(:disabled){border-color:var(--exc)}
+.choices button.good{border-color:var(--ok);background:var(--blue-bg);font-weight:700}
+.choices button.wrong{border-color:var(--red);color:var(--red);text-decoration:line-through}
+.choices button:disabled{cursor:default}
+.fb{margin-top:8px;font-weight:700;font-size:16px}
+.fb.y{color:var(--ok)}.fb.n{color:var(--red)}
+.ex-foot{padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--paper)}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs .btn[aria-selected=false]{background:transparent;color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin-bottom:18px}
+.kpis .card{padding:16px 18px}
+.kpis strong{display:block;font-size:36px;color:var(--blue);line-height:1.1;white-space:nowrap}
+.kpis span{font-size:15px;color:var(--soft)}
+.kpis em{font-style:normal;font-weight:700;font-size:15px}
+.up{color:var(--ok)}.down{color:var(--red)}
+.dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Andika,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px}
+.bars b{display:block;height:14px;border-radius:7px;min-width:3px}
+.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.help{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.help button{min-height:40px;border-radius:10px;border:2px solid var(--red);background:var(--paper);color:var(--red);font-weight:700;padding:4px 12px;cursor:pointer;font-size:15px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--soft);font-weight:700;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td select{min-height:40px;width:auto;padding:4px 8px}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--blue-bg)}
+.spark{width:90px;height:28px;display:block}
+.link{border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer;min-height:40px;padding:0 4px}
+.back{margin-bottom:14px}
+.who2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.who2 h2{font-size:32px;flex:1}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.words span{background:var(--blue-bg);border-radius:6px;padding:2px 8px;font-size:15px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.dl{display:grid;gap:10px}
+.dl .card{padding:14px 16px}
+.dl h3{font-size:17px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dl p{margin:6px 0 0;font-size:15px;color:var(--soft);white-space:pre-line}
+.x{margin-left:auto;border:0;background:none;color:var(--red);cursor:pointer;min-height:36px;font-size:15px;text-decoration:underline}
+@media(max-width:860px){.login,.stu,.dgrid,.dash{grid-template-columns:minmax(0,1fr)}.login .page{min-height:0;order:2}.stu aside{order:2}}
+@media(max-width:600px){.login .page{padding-left:70px}.sheet-head h2{font-size:24px}textarea.write{font-size:20px}.corr{font-size:20px;padding-left:66px}table{font-size:14px}th,td{padding:6px 4px}.hide-s{display:none}.items .q{font-size:18px}.bars div{grid-template-columns:minmax(0,8em) minmax(0,1fr) 2.2em}}
+@media(prefers-reduced-motion:no-preference){.play.on{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--red) 25%,transparent)}}}
+.loading{padding:40px 0;text-align:center;color:var(--soft);font-size:18px}
+.banner{border:2px solid var(--red);border-radius:14px;padding:16px 20px;margin-bottom:18px;background:var(--paper)}
+.pw td input{min-height:42px;padding:6px 10px;font-size:16px;width:100%;max-width:14em}
+.ok-tag{color:var(--ok);font-weight:700;white-space:nowrap}.no-tag{color:var(--red);font-weight:700;white-space:nowrap}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:10px;margin-top:14px}
+.slip{border:2px dashed var(--soft);border-radius:10px;padding:12px 14px;font-size:17px;break-inside:avoid}
+.slip b{display:block;font-size:20px;color:var(--blue)}
+.print-only{display:none}
+@media print{body{background:#fff;color:#000}.top,.tabs,.no-print{display:none!important}main{padding:0}.slips{grid-template-columns:repeat(3,1fr)}.print-only{display:block}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="script">Dictées GLD</h1>
+  <span class="who" id="who"></span>
+  <button class="btn" id="logout" hidden>Se déconnecter</button>
+</header>
+<main id="app"><p class="loading">Chargement…</p></main>
+<script>
+{
+const SUPABASE_URL='https://gcepqwolttytectybhqw.supabase.co';
+const SUPABASE_KEY='sb_publishable_gMtJKzAUAZqPkj5Zjrk-Gw_PXbwNCLZ';
+const LEVELS={
+ 0:{rate:.65,max:Infinity,hint:'words',ctrl:true,desc:'Un seul groupe nominal, avec des mots très simples'},
+ 1:{rate:.7,max:Infinity,hint:'words',ctrl:true,desc:'Groupes nominaux au pluriel : déterminant + nom + adjectif'},
+ 2:{rate:.75,max:Infinity,hint:'words',ctrl:true,desc:'Une phrase au présent : sujet + verbe + complément (6 ou 7 mots)'},
+ 3:{rate:.8,max:Infinity,hint:'first',ctrl:true,desc:'Une phrase au présent ou au futur : homophones, accords dans le groupe nominal'},
+ 4:{rate:.85,max:Infinity,hint:'none',ctrl:true,desc:'Deux phrases : présent, futur, imparfait, passé composé'},
+ 5:{rate:.9,max:Infinity,hint:'none',ctrl:true,desc:'Trois phrases : participe passé avec être, -é / -er'},
+ 6:{rate:.95,max:Infinity,hint:'none',ctrl:true,desc:'Trois phrases avec dialogue : passé simple, ponctuation, toutes les notions'}
+};
+const CATS={
+ pluriel:{n:'Accords dans le groupe nominal',r:'Cherche le nom, puis regarde son déterminant : après « les », « des », « mes », « ces »… le nom et l’adjectif prennent un -s (ou un -x). Au féminin, l’adjectif prend un -e.'},
+ sujet:{n:'Accord sujet-verbe',r:'Cherche le sujet : demande « qui est-ce qui … ? ». Avec « ils », « elles » ou un sujet au pluriel, le verbe se termine par -nt. Avec « tu », il se termine par -s.'},
+ homo:{n:'Homophones',r:'Remplace pour vérifier : « a » → « avait », « est » → « était », « ont » → « avaient », « sont » → « étaient ». Si ça marche, c’est le verbe !'},
+ verbe:{n:'Terminaisons des verbes',r:'Remplace par « vendre » ou « vendu » : si tu entends « vendre », écris -er ; si tu entends « vendu », écris -é.'},
+ accent:{n:'Accents',r:'Écoute bien le son : « é » se prononce fermé, « è » et « ê » ouvert. Regarde le mot dans ton répertoire.'},
+ maj:{n:'Majuscules',r:'Une phrase commence par une majuscule et se termine par un point. Les noms propres (prénoms, villes, pays) prennent aussi une majuscule.'},
+ ponct:{n:'Points',r:'Une phrase se termine par un point. Une question finit par « ? ». Une exclamation finit par « ! ». Après le point, on met une majuscule.'},
+ virg:{n:'Virgules et guillemets',r:'Écoute les pauses de la voix : une petite pause, c’est souvent une virgule. Les paroles d’un personnage sont entre « guillemets ».'},
+ oubli:{n:'Mots oubliés ou en trop',r:'Relis ta dictée mot par mot, en suivant avec ton doigt, et compte les mots de chaque phrase.'},
+ lex:{n:'Orthographe des mots',r:'Ces mots s’apprennent par cœur : regarde le mot, puis écris-le 5 fois sans erreur.'}
+};
+const BANK={
+ pluriel:[['Les ___ rouges sont belles.',['fleurs','fleur']],['Mes amis sont très ___.',['gentils','gentil']],['Des ___ volent dans le ciel.',['oiseaux','oiseau']],['J’ai vu des chevaux ___.',['blancs','blanc']],['Ma sœur est ___.',['grande','grand']],['Les ___ hiboux dorment.',['petits','petit']],['Ces maisons sont ___.',['anciennes','ancien','anciens']]],
+ sujet:[['Les chats ___ dans le jardin.',['jouent','joue']],['Elles ___ des gâteaux.',['mangent','mange']],['Tu ___ très bien.',['chantes','chante']],['Le soir, les enfants ___ des histoires.',['lisaient','lisait']],['Mon frère et ma sœur ___ au parc.',['vont','va']],['Ils ___ demain.',['partiront','partira']]],
+ homo:[['Il ___ un vélo neuf.',['a','à']],['Le chien ___ le chat dorment.',['et','est']],['Ils ___ faim.',['ont','on']],['Mes amis ___ partis.',['sont','son']],['Tu viens ___ tu restes ?',['ou','où']],['Il va ___ la piscine.',['à','a']],['Elle range ___ affaires.',['ses','ces']],['Le ciel ___ bleu.',['est','et']]],
+ verbe:[['Il faut ___ la porte.',['fermer','fermé']],['J’ai ___ mon goûter.',['mangé','manger']],['Vous ___ très bien.',['chantez','chanter']],['Hier, les enfants ___ dehors.',['jouaient','jouait']],['Nous allons ___ un film.',['regarder','regardé']],['Elle est ___ tôt.',['partie','partir']]],
+ accent:[['Mon ___ joue au football.',['frère','frere','frére']],['Il ___ une fois un roi.',['était','etait']],['La ___ est ouverte.',['fenêtre','fenetre','fenétre']],['L’___ est chaud.',['été','ete','eté']],['Je lis à la ___.',['bibliothèque','bibliotheque']]],
+ maj:[['Choisis la phrase bien écrite.',['Paul habite à Paris.','paul habite à paris.','Paul habite à paris.']],['Mon chien s’appelle ___.',['Rex','rex']],['Nous partons en ___.',['France','france']],['Choisis la phrase bien écrite.',['Le matin, Léa lit.','le matin, léa lit.']]],
+ ponct:[['Où vas-tu ___',['?','.']],['Il fait beau aujourd’hui ___',['.','?']],['Quelle belle journée ___',['!','?']],['Est-ce que tu viens ___',['?','!']]],
+virg:[['Le soir___ le druide parle aux enfants.',[',','.']],['Paul___ Léa et Tom jouent.',[',','.']],['Au marché___ nous achetons des pommes.',[',','.']],['« Viens ici ___ dit maman.',['»','«']]],
+ oubli:[['Le chat dort ___ le lit.',['sur','sa','ses']],['Je mange ___ pomme.',['une','un','des']],['Les enfants jouent dans ___ cour.',['la','le','les']],['Il a mis ___ manteau.',['son','sont','sa']]],
+ lex:[['Choisis la bonne écriture.',['beaucoup','beaucou','boucoup']],['Choisis la bonne écriture.',['aujourd’hui','aujourdhui','aujour d’hui']],['Choisis la bonne écriture.',['toujours','toujour','tojours']],['Choisis la bonne écriture.',['maintenant','maintenan','mintenant']],['Choisis la bonne écriture.',['parce que','parceque','parsque']]]
+};
+const HOMO=[['a','à'],['et','est'],['on','ont'],['son','sont'],['ce','se'],['ces','ses',"c'est","s'est"],['ou','où'],['mes','mais'],['la','là',"l'a"],['peu','peut'],['sa','ça'],['ni',"n'y"],['dans',"d'en"]];
+const ids=Array.from({length:31},(_,i)=>'eleveGLD'+String(i+1).padStart(2,'0'));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dparse=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const dfmt=k=>dparse(k).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):null;
+
+/* ---------- serveur ---------- */
+let sess=null;
+/* Session : celle de l'enseignant est gardée ; celle d'un élève est oubliée quand l'application est fermée
+   (sessionStorage), et aussi si la page est restée fermée plus de 2 minutes (restauration des onglets). */
+const AWAY=2*60*1000;
+try{
+  sess=JSON.parse(sessionStorage.getItem('gld2-session'))||JSON.parse(localStorage.getItem('gld2-session'));
+  if(sess&&sess.role!=='enseignant'){
+    const left=+sessionStorage.getItem('gld2-quitte')||0,old=!sessionStorage.getItem('gld2-session');
+    if(old||(left&&Date.now()-left>AWAY)){const t=sess.token;sess=null;localStorage.removeItem('gld2-session');sessionStorage.removeItem('gld2-session');
+      setTimeout(()=>rpc('logout',{tok:t}).catch(()=>{}),0)}
+  }
+  sessionStorage.removeItem('gld2-quitte');
+}catch(e){sess=null}
+const keep=()=>{try{
+  localStorage.removeItem('gld2-session');sessionStorage.removeItem('gld2-session');
+  if(sess)(sess.role==='enseignant'?localStorage:sessionStorage).setItem('gld2-session',JSON.stringify(sess));
+}catch(e){}};
+addEventListener('pagehide',()=>{try{if(sess&&sess.role!=='enseignant')sessionStorage.setItem('gld2-quitte',String(Date.now()))}catch(e){}});
+async function rpc(fn,args={}){
+  let r;
+  try{r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})}
+  catch(e){throw new Error('Pas de connexion Internet. Réessaie dans un instant.')}
+  const txt=await r.text();let data=null;try{data=txt?JSON.parse(txt):null}catch(e){}
+  if(!r.ok){
+    const m=(data&&data.message)||'';
+    if(/session_invalide/.test(m)){sess=null;keep();render();throw new Error('Ta session est terminée : reconnecte-toi.')}
+    throw new Error(m.includes('mot_de_passe_trop_court')?'Le mot de passe de l’enseignant doit faire au moins 8 caractères.':m.includes('deja_configure')?'Le compte enseignant est déjà configuré.':m.includes('rien_a_refaire')?'Cet élève n’a aucune dictée ratée à refaire à son niveau.':m.includes('deja_faite')?'Tu as déjà fait cette dictée : choisis-en une autre.':'Le serveur a refusé la demande. Réessaie.');
+  }
+  return data;
+}
+const T=()=>sess&&sess.token;
+
+let ME=null,TD=null,cur=null,listens=0,tab='bord',sel=null,speaking=false,heard=false,ros=[];
+
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,'');
+const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function idFrom(raw){const n0=norm(raw);if(n0==='enseignant')return 'enseignant';const m=n0.match(/^elevegld0?(\d{1,2})$/);if(!m)return null;const n=+m[1];return n>=1&&n<=31?ids[n-1]:null}
+
+function tok(s){return (s.replace(/[’`]/g,"'").match(/[\p{L}\p{N}'-]+|[.,;:!?«»"—]/gu)||[])}
+const isP=t=>!/[\p{L}\p{N}]/u.test(t);
+function join(ts){return ts.map((t,i)=>(i&&!/^[.,]$/.test(t)&&ts[i-1]!=='-'?' ':'')+t).join('').replace(/'/g,'’')}
+const PRON=new Set(['je','j’','tu','il','elle','on','nous','vous','ils','elles']);
+const pc=t=>/^[.!?]$/.test(t)?'ponct':'virg';
+function classify(w,s,prev){
+  if(w==null||s==null){const t=w??s;return isP(t)?pc(t):'oubli'}
+  if(isP(w))return pc(w);
+  if(isP(s))return pc(s);
+  if(w.toLowerCase()===s.toLowerCase())return 'maj';
+  if(strip(w)===strip(s))return 'accent';
+  const lw=w.toLowerCase(),ls=s.toLowerCase();
+  if(HOMO.some(g=>g.includes(lw)&&g.includes(ls)))return 'homo';
+  const same=(re)=>re.test(lw)&&re.test(ls)&&lw.replace(re,'')===ls.replace(re,'')&&lw.replace(re,'').length>1;
+  if(same(/(ées|és|ée|é|er|ez)$/))return 'verbe';
+  if(same(/(aient|ait|ais|ai)$/))return 'sujet';
+  if(lw===ls+'nt'||ls===lw+'nt')return 'sujet';
+  if(['s','x','e','es'].some(a=>lw===ls+a||ls===lw+a))return prev&&PRON.has(prev.toLowerCase().replace(/'/g,'’'))?'sujet':'pluriel';
+  return 'lex';
+}
+function diff(ref,ans,lenient){
+  const a=tok(ref);let b=tok(ans);
+  // Niveau 1 : ni majuscules ni points ne sont comptés
+  if(lenient)b=b.filter(t=>!/^[.!?]$/.test(t)).map(t=>a.includes(t)?t:t.charAt(0).toLowerCase()+t.slice(1));
+  const n=a.length,m=b.length;
+  const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ops=[];let i=0,j=0;
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[i]===b[j]){ops.push({k:'ok',w:a[i],i});i++;j++}
+    else if(i<n&&j<m&&L[i+1][j+1]===L[i][j]){ops.push({k:'sub',w:a[i],s:b[j],i});i++;j++}
+    else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){ops.push({k:'extra',s:b[j]});j++}
+    else{ops.push({k:'miss',w:a[i],i});i++}
+  }
+  ops.forEach(o=>{if(o.k!=='ok')o.c=classify(o.w,o.s,o.i>0?a[o.i-1]:null)});
+  const err=ops.filter(o=>o.k!=='ok').length,cats={};
+  ops.forEach(o=>{if(o.c)cats[o.c]=(cats[o.c]||0)+1});
+  return {ops,err,cats,toks:a,score:Math.max(0,Math.round(100*(1-err/Math.max(n,1))))};
+}
+function sentences(t){return t.match(/[^.!?]+[.!?]+[»\s]*/g)||[t]}
+
+/* Lecture à voix haute robuste :
+   - essaie les voix françaises une par une (naturelles d'Edge, Google, puis voix installées sur l'ordinateur) ;
+   - si une voix ne démarre pas en 3 secondes (service en ligne bloqué, voix cassée), passe à la suivante ;
+   - lit phrase par phrase (Chrome coupe les textes longs) ;
+   - retient la voix qui marche pour les fois suivantes. */
+let spkTok=0,GOODV=null;const BADV=new Set();
+try{GOODV=localStorage.getItem('gld-voix');JSON.parse(localStorage.getItem('gld-voix-ko')||'[]').forEach(n=>BADV.add(n))}catch(_){}
+const saveV=()=>{try{GOODV&&localStorage.setItem('gld-voix',GOODV);localStorage.setItem('gld-voix-ko',JSON.stringify([...BADV]))}catch(_){}};
+function frVoices(){
+  const vs=window.speechSynthesis.getVoices(),fr=vs.filter(v=>/^fr(-|_)FR/i.test(v.lang)),o=[];
+  const add=v=>{if(v&&!o.includes(v)&&!BADV.has(v.name))o.push(v)};
+  add(fr.find(v=>v.name===GOODV));
+  fr.filter(v=>/natural/i.test(v.name)&&/denise|vivienne|eloise/i.test(v.name)).forEach(add);
+  fr.filter(v=>/natural|online/i.test(v.name)).forEach(add);
+  fr.filter(v=>/google/i.test(v.name)).forEach(add);
+  fr.filter(v=>v.localService).forEach(add);fr.forEach(add);
+  vs.filter(v=>/^fr/i.test(v.lang)).forEach(add);
+  return o;
+}
+function speak(text,rate,done,onstart,opt={}){
+  const sy=window.speechSynthesis,m=$('#msg');
+  const fin=ok=>{speaking=false;done&&done(ok)};
+  if(!sy){if(m)m.textContent='La lecture à voix haute n’est pas disponible sur ce navigateur. Utilise Edge ou Chrome.';fin(false);return}
+  const tok=++spkTok;sy.cancel();speaking=true;
+  const clean=text.replace(/[«»]/g,'').replace(/\s*\n+\s*/g,'. ');
+  const parts=(clean.match(/[^.!?]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
+  const go=()=>{
+    if(tok!==spkTok)return;
+    const cands=frVoices();cands.push(null); // null : voix par défaut du navigateur, en dernier recours
+    const attempt=k=>{
+      if(tok!==spkTok)return;
+      if(k>=cands.length){BADV.clear();saveV();if(m)m.innerHTML='<b>On n’entend rien ?</b> Vérifie que le son de l’ordinateur est allumé et que le casque est branché. Si ça ne marche toujours pas, préviens ton enseignant.';fin(false);return}
+      const v=cands[k];let started=false,idx=Math.min(opt.from||0,parts.length-1);
+      const fail=()=>{if(tok!==spkTok||started)return;clearTimeout(t);if(v){BADV.add(v.name);saveV()}sy.cancel();setTimeout(()=>attempt(k+1),150)};
+      const t=setTimeout(fail,3000);
+      const next=()=>{
+        if(tok!==spkTok)return;
+        if(idx>=parts.length){fin(true);return}
+        opt.onpart&&opt.onpart(idx,parts.length);
+        const u=new SpeechSynthesisUtterance(parts[idx++]);u.lang='fr-FR';u.rate=rate;if(v)u.voice=v;
+        u.onstart=()=>{if(tok!==spkTok)return;if(!started){started=true;clearTimeout(t);if(v){GOODV=v.name;BADV.delete(v.name);saveV()}if(m&&/On n’entend rien/.test(m.textContent))m.textContent='';onstart&&onstart(v)}};
+        u.onend=()=>{if(tok!==spkTok)return;if(started)next();else fail()};
+        u.onerror=e=>{if(tok!==spkTok)return;if(!started)fail();else if(e.error!=='interrupted'&&e.error!=='canceled')next();else fin(true)};
+        try{sy.resume()}catch(_){}
+        sy.speak(u);
+      };
+      next();
+    };
+    attempt(0);
+  };
+  // Les voix se chargent parfois après l'ouverture de la page
+  if(sy.getVoices().length)go();
+  else{let w=false;const ok=()=>{if(w)return;w=true;go()};sy.addEventListener('voiceschanged',ok,{once:true});setTimeout(ok,1500)}
+}
+/* Niveau 1 : lecture avec pause et retour au début du groupe nominal */
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+function player(d,cfg){
+  const P={idx:0,n:(d.x.replace(/[«»]/g,'').replace(/\s*\n+\s*/g,'. ').match(/[^.!?]+[.!?]*/g)||['x']).filter(x=>x.trim()).length,on:false},pb=$('#play'),bb=$('#back1'),g=$('#grp');
+  const show=()=>{pb.innerHTML=P.on?ICON_PAUSE:ICON_PLAY;pb.setAttribute('aria-label',P.on?'Pause':'Écouter');pb.classList.toggle('on',P.on);g.textContent=`${ME.level<=1?'Groupe':'Phrase'} ${P.idx+1} / ${P.n}`};
+  const play=()=>{P.on=true;show();
+    speak(d.x,cfg.rate,ok=>{if(!P.on)return;P.on=false;if(ok){P.idx=0;heard=true}show()},()=>{listens++},
+      {from:P.idx,onpart:(i,n)=>{P.idx=i;P.n=n;show()}})};
+  const pause=()=>{P.on=false;stopSpeak();show()};
+  pb.onclick=()=>P.on?pause():play();
+  bb.onclick=()=>{stopSpeak();play()}; // reprend au début du groupe en cours
+  show();
+}
+function stopSpeak(){spkTok++;speaking=false;window.speechSynthesis?.cancel()}
+
+function header(){$('#who').textContent=sess?(sess.role==='enseignant'?'Espace enseignant':sess.id):'';$('#logout').hidden=!sess}
+const loading=(t='Chargement…')=>{app.innerHTML=`<p class="loading">${esc(t)}</p>`};
+const fail=e=>{app.innerHTML=`<div class="banner"><b>Oups.</b> ${esc(e.message)}</div><button class="btn" id="retry">Réessayer</button>`;$('#retry').onclick=render};
+async function render(){
+  ros.forEach(r=>r.disconnect());ros=[];header();
+  if(!sess)return login();
+  try{
+    if(sess.role==='enseignant'){if(!TD){loading();TD=await rpc('teacher_data',{tok:T()})}return teacher()}
+    if(!ME){loading();ME=await rpc('student_home',{tok:T()})}
+    student();
+  }catch(e){if(sess)fail(e)}
+}
+
+/* ---------- connexion ---------- */
+async function login(){
+  app.innerHTML=`<div class="login">
+   <div class="page seyes"><h2 class="script">Bonjour !</h2><p>Écris ton identifiant et ton mot de passe, puis clique sur « Entrer ».</p><p>Ensuite, écoute bien la dictée et écris-la sur ton cahier.</p></div>
+   <div><div id="setup"></div><form class="card" id="lf" autocomplete="off"><h2>Connexion</h2>
+    <label for="lid">Identifiant</label><input type="text" id="lid" placeholder="eleveGLD01" autocapitalize="none" spellcheck="false">
+    <label for="lpw">Mot de passe</label><input type="password" id="lpw">
+    <p class="err" id="lerr" role="alert"></p>
+    <button class="btn" type="submit" id="lgo" style="width:100%">Entrer</button>
+   </form>
+   <div class="card" style="margin-top:14px"><button class="btn ghost" type="button" id="tson" style="width:100%">🔊 Tester le son</button><p class="note" id="msg" aria-live="polite" style="margin:8px 0 0"></p></div></div></div>`;
+  $('#tson').onclick=()=>{const b=$('#tson');if(speaking)return;b.disabled=true;$('#msg').textContent='Test en cours…';
+    speak('Bonjour ! Le son fonctionne. Tu peux faire ta dictée.',.9,ok=>{b.disabled=false;if(ok&&/Test en cours/.test($('#msg').textContent))$('#msg').textContent='Le son fonctionne.'},
+      v=>{$('#msg').textContent=`Le son fonctionne. Voix utilisée : ${v?v.name:'voix par défaut du navigateur'}.`})};
+  $('#lf').onsubmit=async e=>{e.preventDefault();
+    const id=idFrom($('#lid').value),pw=$('#lpw').value.trim(),er=$('#lerr');
+    if(!id){er.textContent='Identifiant inconnu. Exemple : eleveGLD07';return}
+    if(!pw){er.textContent='Écris ton mot de passe.';return}
+    $('#lgo').disabled=true;er.textContent='';
+    try{
+      const r=await rpc('login',{uid:id,pwd:id==='enseignant'?pw:pw.toLowerCase()});
+      if(r.error){er.textContent=r.error==='bloque'?'Trop d’essais. Attends 5 minutes.':r.error==='inconnu'?'Ce compte n’a pas encore de mot de passe. Demande à ton enseignant.':'Mot de passe incorrect. Demande à ton enseignant.';$('#lgo').disabled=false;return}
+      sess=r;keep();ME=null;TD=null;cur=null;tab='bord';sel=null;render();
+    }catch(x){er.textContent=x.message;$('#lgo').disabled=false}
+  };
+  try{if(await rpc('needs_setup'))setupForm()}catch(e){}
+}
+function setupForm(){
+  $('#setup').innerHTML=`<form class="banner" id="sf"><h2>Première utilisation</h2><p style="margin:6px 0 0">Enseignant : choisissez votre mot de passe (8 caractères minimum). Votre identifiant sera <b>enseignant</b>.</p>
+    <label for="sp1">Mot de passe enseignant</label><input type="password" id="sp1" autocomplete="new-password">
+    <label for="sp2">Confirmez</label><input type="password" id="sp2" autocomplete="new-password">
+    <p class="err" id="serr"></p><button class="btn" type="submit">Enregistrer et entrer</button></form>`;
+  $('#sf').onsubmit=async e=>{e.preventDefault();const a=$('#sp1').value,b=$('#sp2').value;
+    if(a.length<8){$('#serr').textContent='8 caractères minimum.';return}
+    if(a!==b){$('#serr').textContent='Les deux mots de passe sont différents.';return}
+    try{sess=await rpc('teacher_setup',{pwd:a});keep();TD=null;tab='mdp';render()}catch(x){$('#serr').textContent=x.message}};
+}
+
+/* ---------- lecture facilitée (dys) ---------- */
+const dysKey=()=>'gld2-dys-'+(sess&&sess.id||'');
+let DYS=false;
+const dysBtn=()=>`<button type="button" class="dysbtn" data-dys aria-pressed="${DYS}" title="Police adaptée, grands caractères, lettres b d p q en couleur">${DYS?'Aa ✓ Lecture facilitée':'Aa Lecture facilitée'}</button>`;
+const LETTERS=/[bdpq]/;
+function paintStr(t){let o='';for(const c of t)o+=LETTERS.test(c)?`<span class="dl-${c}">${c}</span>`:esc(c);return o}
+function mirrorSync(){const m=$('#mir'),a=$('#ans');if(!m||!a)return;m.innerHTML=DYS?paintStr(a.value)+'\n':'';m.scrollTop=a.scrollTop}
+function paintNode(root){
+  if(!DYS||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;
+    if(!p||!LETTERS.test(n.nodeValue)||p.closest('textarea,script,style,.mirror,.dlw,.counter,.score,.chip,.corr .w[style]'))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach(n=>{const w=document.createElement('span');w.className='dlw';w.innerHTML=paintStr(n.nodeValue);n.replaceWith(w)});
+}
+let dysObs=null;
+function applyDys(){
+  document.body.classList.toggle('dys',DYS);
+  document.querySelectorAll('[data-dys]').forEach(b=>{b.setAttribute('aria-pressed',DYS);b.textContent=DYS?'Aa ✓ Lecture facilitée':'Aa Lecture facilitée'});
+  const work=$('#work');
+  if(DYS&&work){paintNode(work);if(!dysObs){dysObs=new MutationObserver(ms=>{if(!DYS)return;ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&!n.matches('.dlw,[class^="dl-"]'))paintNode(n);else if(n.nodeType===3&&n.parentElement)paintNode(n.parentElement)}))});}
+    dysObs.disconnect();dysObs.observe(work,{childList:true,subtree:true});}
+  if(!DYS&&dysObs){dysObs.disconnect();document.querySelectorAll('#work .dlw').forEach(sp=>sp.replaceWith(document.createTextNode(sp.textContent)));work&&work.normalize()}
+  mirrorSync();
+}
+function bindDys(){
+  try{DYS=localStorage.getItem(dysKey())==='1'}catch(_){}
+  document.querySelectorAll('[data-dys]').forEach(b=>b.onclick=()=>{DYS=!DYS;try{localStorage.setItem(dysKey(),DYS?'1':'0')}catch(_){}applyDys()});
+  applyDys();
+}
+
+/* ---------- élève ---------- */
+function student(){
+  const lv=ME.level,cfg=LEVELS[lv],mine=ME.dictations,res=ME.results;
+  const P=pendingRem();if(P)cur=P.d;
+  if(!P&&cur&&res.some(x=>x.d===cur.id)&&!secondLeft().includes(cur.id))choosing=true;
+  if(!cur||!mine.find(d=>d.id===cur.id)){cur=mine[0]||null;listens=0;heard=false}
+  const last=id=>res.filter(r=>r.d===id).slice(-1)[0];
+  const m=avg(res.slice(-5).map(r=>r.score));
+  app.innerHTML=`<div class="stu">
+   <aside class="card"><div class="lvl"><b>${lv}</b><div><h2>Niveau ${lv}</h2><span>${esc(cfg.desc)}</span></div></div>
+    ${lv===0?`<p class="note" style="margin:0 0 6px">Ton enseignant a choisi ce niveau pour toi.</p>`:''}${lv>=1&&lv<6?`<p class="note" style="margin:0 0 6px"><b>${'★'.repeat(Math.min(ME.perfect||0,5))}${'☆'.repeat(5-Math.min(ME.perfect||0,5))}</b> ${ME.perfect||0} / 5 dictées sans faute du premier coup pour passer au niveau ${lv+1}.</p>`:''}<p class="note">${m!==null?`Ta moyenne sur tes dernières dictées : <b>${m} %</b>.`:''}</p>
+    <p class="note" style="margin:10px 0 0"><b>${mine.filter(d=>last(d.id)).length} / ${mine.length}</b> dictées faites.</p><ul class="list">${mine.map((d,i)=>{const r=last(d.id),dom=d.t.split(' : ')[0],prev=i?mine[i-1].t.split(' : ')[0]:'';return `${dom!==prev&&d.t.includes(' : ')?`<li class="dom">${esc(dom)}</li>`:''}<li><button data-d="${esc(d.id)}" ${r?'data-done="1" disabled title="Dictée déjà faite"':''} aria-current="${!choosing&&cur&&d.id===cur.id}"><span>${esc(d.t.includes(' : ')?d.t.split(' : ').slice(1).join(' : '):d.t)}</span>${r?`<span class="pill">${r.score} %</span>`:'<span class="pill todo">à faire</span>'}</button></li>`}).join('')||'<li class="note">Aucune dictée pour ce niveau pour l’instant.</li>'}</ul>
+   </aside>
+   <section id="work"></section></div>`;
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{stopSpeak();choosing=false;cur=mine.find(d=>d.id===b.dataset.d);listens=0;heard=false;student()});
+  if(P){correct(P.r,P.rid);$('#work').insertAdjacentHTML('afterbegin','<div class="card" role="status" style="margin-bottom:14px"><b>Tu n’as pas fini ta dernière correction.</b> Termine ton exercice pour passer à la dictée suivante.</div>')}
+  else if(choosing&&mine.length)chooser();
+  else if(cur)work(cfg);
+}
+
+/* Seconde chance : dictées ratées à refaire, dans l’ordre */
+const secondLeft=()=>(ME&&ME.second||[]).filter(x=>!x.done).map(x=>x.d);
+
+/* Choix du thème avant chaque dictée */
+let choosing=true;
+const THEMES=[{n:'Histoire',ic:'🏰',p:['Histoire']},{n:'Géographie',ic:'🗺️',p:['Géographie']},{n:'Sciences',ic:'🔬',p:['Sciences']},{n:'Arts',ic:'🎨',p:['Peintres','Arts','Compositeurs','Musique','Littérature']},{n:'Sport et citoyenneté',ic:'🏅',p:['Sport','EMC']}];
+function chooser(){
+  const mine=ME.dictations,res=ME.results,done=id=>res.some(r=>r.d===id);
+  const T2=THEMES.map((t,i)=>({...t,i,ds:mine.filter(d=>t.p.includes(d.t.split(' : ')[0]))})).filter(t=>t.ds.length);
+  const SL=secondLeft().filter(id=>mine.some(d=>d.id===id));
+  if(SL.length){const all=(ME.second||[]).length,k=all-SL.length+1,d=mine.find(x=>x.id===SL[0]);
+    $('#work').innerHTML=`<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:48px" aria-hidden="true">🔁</div><h2 style="font-size:30px;color:var(--blue)">Seconde chance</h2>
+     <p>Ton enseignant te donne une seconde chance : tu vas refaire, dans l’ordre, les dictées où tu avais fait des erreurs.</p>
+     <p style="font-size:20px"><b>Dictée ${k} sur ${all}</b> : ${esc(d.t)}</p><button class="btn" id="sc-go" style="margin-top:10px">Commencer</button></div>`;
+    $('#sc-go').onclick=()=>{cur=d;choosing=false;listens=0;heard=false;student()};return}
+  const scDone=ME.second&&ME.second.length?`<div class="card" role="status" style="margin-bottom:14px;text-align:center"><b>🎉 Bravo, tu as terminé ta seconde chance !</b></div>`:'';
+  if(mine.every(d=>done(d.id))){$('#work').innerHTML=scDone+`<div class="card" role="status" style="text-align:center;padding:40px 20px"><h2 style="font-size:28px;color:var(--blue)">🎉 Tu as fait toutes les dictées du niveau ${ME.level} !</h2><p>Préviens ton enseignant : il te donnera de nouvelles dictées.</p></div>`;return}
+  $('#work').innerHTML=scDone+`<div class="sheet"><div class="sheet-head"><h2 class="script">Choisis ton thème</h2></div>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:20px">${T2.map(t=>{const left=t.ds.filter(d=>!done(d.id)).length;
+     return `<button class="btn ghost" data-th="${t.i}" ${left?'':'disabled'} style="min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:24px"><span style="font-size:44px" aria-hidden="true">${t.ic}</span>${esc(t.n)}<span class="note" style="font-size:15px">${left?`${left} dictée${left>1?'s':''} à faire`:'Thème terminé ✓'}</span></button>`}).join('')}</div></div>`;
+  document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{
+    const t=T2.find(x=>x.i===+b.dataset.th);
+    cur=t.ds.find(d=>!done(d.id));if(!cur)return;
+    choosing=false;listens=0;heard=false;student()});
+}
+
+function work(cfg){
+  const d=cur,h=d.h||[],left=()=>cfg.max===Infinity?'Écoutes illimitées':`Écoutes restantes : ${Math.max(0,cfg.max-listens)} / ${cfg.max}`;
+  let hint='';
+  if(cfg.hint==='words'&&h.length)hint=`<div class="hints">Mots difficiles : ${h.map(w=>`<em>${esc(w)}</em>`).join('')}</div>`;
+  if(cfg.hint==='first'&&h.length)hint=`<div class="hints">Aide : ${h.map(w=>`<em>${esc(w[0])}${'_'.repeat(w.length-1)}</em>`).join('')}</div>`;
+  const sent=cfg.sent&&heard?`<div class="sentences"><span class="note" style="align-self:center">Relire une phrase :</span>${sentences(d.x).map((s,i)=>`<button class="btn ghost" data-s="${i}">Phrase ${i+1}</button>`).join('')}</div>`:'';
+  $('#work').innerHTML=`<div class="sheet">
+   <div class="sheet-head"><h2 class="script">${esc(d.t)}</h2>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${dysBtn()}<span class="counter" id="cnt">${left()}</span>
+    ${cfg.ctrl?`<span class="grp" id="grp" aria-live="polite"></span><button class="play small" id="back1" aria-label="Revenir au début ${ME.level<=1?'du groupe':'de la phrase'}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.9v12.2a1 1 0 0 1-1.55.83L10 13.2a1.4 1.4 0 0 1 0-2.4l8.45-5.73A1 1 0 0 1 20 5.9z"/></svg></button>`:''}
+    <button class="play" id="play" aria-label="Écouter la dictée" ${listens>=cfg.max?'disabled':''}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button></div></div>
+   ${hint}${sent}
+   <div class="wbox"><div class="mirror" id="mir" aria-hidden="true"></div><textarea class="write seyes" id="ans" aria-label="Écris la dictée ici" spellcheck="false" autocorrect="off" autocapitalize="sentences" placeholder="Écoute, puis écris ici…"></textarea></div>
+   <div class="sheet-foot"><span class="note" id="msg">${cfg.sent?'Écoute d’abord la dictée en entier, puis relis phrase par phrase.':d.x.includes('\n')?'Écris un groupe de mots par ligne. Pense aux accords du pluriel !':'Relis-toi bien avant de corriger.'}</span><button class="btn" id="check">Corriger</button></div></div>`;
+  const dk='draft2-'+sess.id+d.id;
+  try{const dr=sessionStorage.getItem(dk);if(dr)$('#ans').value=dr}catch(_){}
+  $('#ans').oninput=e=>{try{sessionStorage.setItem(dk,e.target.value)}catch(_){}mirrorSync()};
+  $('#ans').addEventListener('scroll',()=>{const m=$('#mir');if(m)m.scrollTop=$('#ans').scrollTop});
+  mirrorSync();bindDys();
+  player(d,cfg);
+  $('#check').onclick=async()=>{const a=$('#ans').value.trim();if(!a){$('#msg').textContent='Ta feuille est vide : écris la dictée avant de corriger.';return}
+    const btn=$('#check');btn.disabled=true;$('#msg').textContent='Correction en cours…';
+    const r=diff(d.x,a,ME.level<=1);const miss=r.ops.filter(o=>o.k==='sub'||o.k==='miss').map(o=>o.w).filter(w=>!isP(w));
+    let rid=null;
+    try{rid=await rpc('submit_result',{tok:T(),did:d.id,score:r.score,err:r.err,cats:r.cats,miss,ans:a})}
+    catch(e){btn.disabled=false;$('#msg').textContent=e.message+' Ta dictée n’est pas perdue.';return}
+    ME.results.push({id:rid,d:d.id,score:r.score,err:r.err,ex:[],ans:a});
+    {const it=(ME.second||[]).find(x=>x.d===d.id&&!x.done);if(it)it.done=true}
+    try{sessionStorage.removeItem(dk)}catch(_){}
+    correct(r,rid);
+    if(r.err===0){try{const old=ME.level;ME=await rpc('student_home',{tok:T()});
+      if(ME.level>old)$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;border:3px solid var(--blue);text-align:center"><h2 style="font-size:28px;color:var(--blue)">🎉 Bravo ! Tu passes au niveau ${ME.level} !</h2><p>Tu as réussi 5 dictées sans aucune faute. Clique sur « Dictée suivante » pour commencer le niveau ${ME.level}.</p></div>`);
+      else if(ME.level>=1){const n=ME.perfect||0;$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;text-align:center"><b>${'★'.repeat(Math.min(n,5))}${'☆'.repeat(5-Math.min(n,5))}</b> ${n} / 5 dictées sans faute du premier coup pour passer au niveau suivant.</div>`)}
+    }catch(_){}}};
+}
+
+function correct(r,rid){
+  stopSpeak();
+  const d=cur,col=c=>`style="color:var(--c-${c})"`;
+  const html=r.ops.map(o=>{const sp=(o.w??o.s);const pre=/^[.,]$/.test(sp)?'':' ';
+    if(o.k==='ok')return pre+`<span class="w">${esc(o.w)}</span>`;
+    const t=` title="${esc(CATS[o.c].n)}"`;
+    if(o.k==='sub')return pre+`<span class="w" ${col(o.c)}${t}><span class="bad">${esc(o.s)}</span><span class="fix">${esc(o.w)}</span></span>`;
+    if(o.k==='miss')return pre+`<span class="w miss" ${col(o.c)}${t}>${esc(o.w)}</span>`;
+    return pre+`<span class="w extra" ${col(o.c)}${t}>${esc(o.s)}</span>`}).join('');
+  const found=Object.entries(r.cats).sort((a,b)=>b[1]-a[1]);
+  const msg=r.err===0?'Bravo, aucune faute !':r.err<=2?'Très bien, presque parfait.':r.err<=5?'Bon travail ! Regarde tes erreurs : chaque couleur est un type d’erreur.':'Continue, tu vas progresser. Chaque couleur est un type d’erreur.';
+  $('#work').innerHTML=`<div class="sheet">
+   <div class="sheet-head"><h2 class="script">${esc(d.t)}</h2>${dysBtn()}<div class="score"><strong>${r.score} %</strong><span>${r.err} ${r.err>1?'fautes':'faute'}</span></div></div>
+   <div class="hints">${msg} Mot barré : ta réponse, avec la bonne écriture au-dessus. Souligné en pointillés : mot oublié.</div>
+   <div class="corr seyes">${html}</div>
+   ${found.length?`<div class="legend">${found.map(([c,n])=>`<span class="chip" ${col(c)}><i></i>${esc(CATS[c].n)} : ${n}</span>`).join('')}</div>`:''}
+   <div class="sheet-foot"><span class="note">Ton résultat est enregistré.</span><span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ${found.length?'ghost':''}" id="back">Dictée suivante</button></span></div></div>
+   <div id="exo"></div><div id="copie"></div>`;
+  $('#back').onclick=()=>{choosing=true;listens=0;heard=false;student()};
+  bindDys();
+  const N=needs(r,rid);REM={...N,rid};
+  if(N.needEx)exercise(N.cat,r,rid);
+  if(N.needCp)copie(N.words,rid);
+  lockCheck();
+}
+
+/* Remédiation obligatoire : l'élève doit réussir tout l'exercice (et faire sa copie) avant de continuer. */
+let REM=null;
+const lexWords=r=>{const seen=new Set(),w=[];r.ops.forEach(o=>{if(o.c==='lex'&&o.k==='sub'&&!seen.has(o.w.toLowerCase())&&w.length<10){seen.add(o.w.toLowerCase());w.push(o.w.replace(/'/g,'’'))}});return w};
+function needs(r,rid){
+  const pick=Object.entries(r.cats).filter(([c])=>RANK[c]).sort((a,b)=>RANK[a[0]]-RANK[b[0]]||b[1]-a[1])[0];
+  const item=(ME.results||[]).find(x=>x.id===rid)||{},ex=item.ex||[],has=c=>ex.find(e=>e.cat===c);
+  const cat=pick?pick[0]:null,words=lexWords(r),e=cat&&has(cat);
+  return {cat,words,needEx:!!cat&&!(e&&e.ok===e.total),needCp:words.length>0&&!has('lex')};
+}
+function markEx(rid,cat,ok,total){const it=(ME.results||[]).find(x=>x.id===rid);if(it){it.ex=(it.ex||[]).filter(e=>e.cat!==cat);it.ex.push({cat,ok,total})}}
+function lockCheck(){
+  const locked=REM&&(REM.needEx||REM.needCp);
+  {const b=$('#back');if(b)b.disabled=!!locked}
+  document.querySelectorAll('aside [data-d]').forEach(b=>b.disabled=!!locked||b.dataset.done==='1');
+  const n=document.querySelector('.sheet-foot .note');
+  if(n&&REM&&(REM.cat||REM.words.length))n.innerHTML=locked?`<b>Pour continuer, réussis ${REM.needEx?'ton exercice':''}${REM.needEx&&REM.needCp?' et ':''}${REM.needCp?'ta copie':''} en bas de la page.</b>`:'<b>Bravo, tu peux passer à la dictée suivante !</b>';
+}
+function pendingRem(){
+  const L=(ME.results||[]).slice(-1)[0];if(!L||!L.err||!L.ans)return null;
+  const d=ME.dictations.find(x=>x.id===L.d);if(!d)return null;
+  const r=diff(d.x,L.ans,ME.level<=1),N=needs(r,L.id);
+  return N.needEx||N.needCp?{d,r,rid:L.id}:null;
+}
+
+/* Ordre de priorité de l’enseignant : 1 majuscules et points, 2 accords dans le GN, 3 accord sujet-verbe, 4 homophones et le reste. L’orthographe des mots se travaille par la copie (5 fois). */
+const RANK={maj:1,ponct:1,pluriel:2,sujet:3,homo:4,verbe:5,accent:6,oubli:7,virg:8};
+function buildItems(cat,r){
+  const out=[],seen=new Set();
+  for(const o of r.ops){
+    if(out.length>=2)break;
+    if(o.c!==cat||o.k==='extra'||seen.has(o.w))continue;
+    seen.add(o.w);
+    const t=r.toks;let a=o.i,b=o.i;
+    while(a>0&&!/^[.!?]$/.test(t[a-1]))a--;
+    while(b<t.length-1&&!/^[.!?]$/.test(t[b]))b++;
+    const sent=t.slice(a,b+1).map((x,k)=>a+k===o.i?'___':x);
+    if(t[a]==='»')sent.shift();
+    let ch;
+    if(o.k==='sub')ch=[o.w,o.s];
+    else if(cat==='ponct'||cat==='virg')ch=[o.w,...['.','?','!',','].filter(x=>x!==o.w).slice(0,2)];
+    else ch=[o.w,...shuf(['le','la','les','un','une','des','et','de']).filter(x=>x!==o.w).slice(0,2)];
+    out.push({q:join(sent),c:ch.map(x=>x.replace(/'/g,'’')),own:true});
+  }
+  shuf(BANK[cat]).forEach(([q,c])=>{if(out.length<4)out.push({q,c})});
+  /* Place de la bonne réponse : tirée au hasard mais équilibrée dans l’exercice (autant à gauche qu’à droite), dans un ordre imprévisible. */
+  const items=out.map(it=>({...it,a:it.c[0]})),by={};
+  items.forEach(it=>{const n=it.c.length;(by[n]=by[n]||[]).push(it)});
+  Object.values(by).forEach(g=>{const n=g[0].c.length,off=Math.floor(Math.random()*n),pos=shuf(g.map((_,k)=>(k+off)%n));
+    g.forEach((it,k)=>{const o=shuf(it.c.slice(1));o.splice(pos[k],0,it.a);it.c=o})});
+  return items;
+}
+
+function exercise(cat,r,rid){
+  const items=buildItems(cat,r),ans=[];
+  const box=$('#exo');
+  box.innerHTML=`<div class="ex" style="--exc:var(--c-${cat})">
+   <div class="ex-head"><h2>Exercice : ${esc(CATS[cat].n)}</h2><span class="note">${items.length} questions pour t’entraîner</span></div>
+   <div class="rule"><b>Le truc :</b> ${esc(CATS[cat].r)}</div>
+   <ol class="items">${items.map((it,i)=>`<li><div class="q">${i+1}. ${esc(it.q).replace('___','<u>&nbsp;?&nbsp;</u>')}${it.own?'<span class="own">(tiré de ta dictée)</span>':''}</div>
+     <div class="choices" role="group" aria-label="Question ${i+1}">${it.c.map(c=>`<button data-i="${i}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div><div class="fb" id="fb${i}" aria-live="polite"></div></li>`).join('')}</ol>
+   <div class="ex-foot"><span id="exs" class="note">Réponds aux ${items.length} questions.</span><button class="btn" id="exdone" disabled>Terminer l’exercice</button></div></div>`;
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i,it=items[i];if(ans[i]!==undefined)return;
+    const good=b.dataset.c===it.a;ans[i]=good;
+    b.parentElement.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.dataset.c===it.a)x.classList.add('good')});
+    if(!good)b.classList.add('wrong');
+    const fb=$('#fb'+i);fb.className='fb '+(good?'y':'n');fb.textContent=good?'Juste !':`Pas tout à fait : la bonne réponse est « ${it.a} ».`;
+    const done=ans.filter(x=>x!==undefined).length,ok=ans.filter(Boolean).length;
+    if(done===items.length){$('#exs').textContent=`Tu as ${ok} bonne${ok>1?'s':''} réponse${ok>1?'s':''} sur ${items.length}.`;$('#exdone').disabled=false}
+  });
+  $('#exdone').onclick=async()=>{
+    const ok=ans.filter(Boolean).length;$('#exdone').disabled=true;
+    try{await rpc('save_exercise',{tok:T(),rid,cat,ok,total:items.length});markEx(rid,cat,ok,items.length);
+      if(ok===items.length){$('#exs').textContent=`Parfait : ${ok} / ${items.length} !`;if(REM&&REM.rid===rid){REM.needEx=false;lockCheck()}}
+      else{$('#exs').innerHTML=`<b>${ok} / ${items.length}.</b> Il faut tout réussir pour continuer. Relis bien « le truc », puis recommence l’exercice depuis le début.`;
+        const b=$('#exdone');b.textContent='Recommencer l’exercice';b.disabled=false;
+        b.onclick=()=>{exercise(cat,r,rid);$('#exo').scrollIntoView({behavior:'smooth',block:'start'})}}}
+    catch(e){$('#exs').textContent=e.message;$('#exdone').disabled=false}
+  };
+}
+
+function copie(words,rid){
+  const box=$('#copie');
+  if(!words.length){box.innerHTML='';return}
+  const same=(a,b)=>a.trim().replace(/'/g,'’')===b;
+  box.innerHTML=`<div class="ex" style="--exc:var(--c-lex)">
+   <div class="ex-head"><h2>Copie : ${words.length>1?'les mots':'le mot'} à retenir</h2><span class="note">Écris chaque mot 5 fois</span></div>
+   <div class="rule"><b>Le truc :</b> ${esc(CATS.lex.r)}</div>
+   <ol class="items">${words.map((w,i)=>`<li><div class="q"><span class="script" style="font-size:26px">${esc(w)}</span></div>
+     <div class="choices">${[0,1,2,3,4].map(k=>`<input class="cp" data-w="${i}" aria-label="${esc(w)}, copie ${k+1}" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:20px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);width:${Math.max(6,w.length+2)}ch">`).join('')}</div></li>`).join('')}</ol>
+   <div class="ex-foot"><span id="cps" class="note">Il reste ${words.length*5} mots à écrire.</span><button class="btn" id="cpdone" disabled>J’ai fini ma copie</button></div></div>`;
+  const ins=[...box.querySelectorAll('.cp')];
+  const check=()=>{let left=0;ins.forEach(x=>{const ok=same(x.value,words[+x.dataset.w]);x.style.borderColor=ok?'var(--c-sujet)':x.value?'var(--red)':'var(--line)';if(!ok)left++});
+    $('#cps').textContent=left?`Il reste ${left} mot${left>1?'s':''} à écrire sans erreur.`:'Bravo, ta copie est parfaite !';$('#cpdone').disabled=!!left};
+  ins.forEach(x=>{x.oninput=check;x.onpaste=x.ondrop=e=>e.preventDefault()});
+  $('#cpdone').onclick=async()=>{$('#cpdone').disabled=true;
+    try{await rpc('save_exercise',{tok:T(),rid,cat:'lex',ok:words.length,total:words.length});markEx(rid,'lex',words.length,words.length);$('#cps').textContent='Copie enregistrée. Bravo !';if(REM&&REM.rid===rid){REM.needCp=false;lockCheck()}}
+    catch(e){$('#cps').textContent=e.message;$('#cpdone').disabled=false}};
+}
+
+/* ---------- enseignant ---------- */
+function model(){
+  const lv={},res={},pwd={};
+  TD.accounts.forEach(a=>{lv[a.id]=a.level;pwd[a.id]=a.pwd;res[a.id]=[]});
+  TD.results.forEach(r=>{(res[r.a]=res[r.a]||[]).push({...r,date:dkey(new Date(r.date))})});
+  return {lv,res,pwd,dict:TD.dictations};
+}
+function teacher(){
+  app.innerHTML=`<div class="tabs no-print" role="tablist"><button class="btn" role="tab" aria-selected="${tab==='bord'}" data-t="bord">Tableau de bord</button><button class="btn" role="tab" aria-selected="${tab==='dict'}" data-t="dict">Dictées</button><button class="btn" role="tab" aria-selected="${tab==='mdp'}" data-t="mdp">Mots de passe</button><button class="btn ghost" id="refresh" style="margin-left:auto">Actualiser</button></div><div id="tp"></div>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sel=null;render()});
+  $('#refresh').onclick=()=>{TD=null;render()};
+  const S=model();
+  if(tab==='dict')return dicts(S);
+  if(tab==='mdp')return passwords(S);
+  sel?pupil(S,sel):board(S);
+}
+async function act(fn,args){try{await rpc(fn,{tok:T(),...args});return true}catch(e){alertBox(e.message);return false}}
+function alertBox(m){const b=document.createElement('div');b.className='banner';b.setAttribute('role','alert');b.textContent=m;app.prepend(b);setTimeout(()=>b.remove(),6000)}
+
+function chart(el,pts,{label='Note moyenne'}={}){
+  const s=el.querySelector('svg');
+  const draw=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+    const L=40,R=20,T=18,B=30,iw=W-L-R,ih=H-T-B;
+    if(!pts.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Pas encore de résultats</text>`;return}
+    const x=i=>L+(pts.length<2?iw/2:i*iw/(pts.length-1)),y=v=>T+ih*(1-v/100);
+    const step=Math.ceil(pts.length/(W<520?4:9));
+    let g=[0,25,50,75,100].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('');
+    const line=pts.map((p,i)=>`${i?'L':'M'}${x(i)},${y(p.y)}`).join('');
+    const area=`${line}L${x(pts.length-1)},${y(0)}L${x(0)},${y(0)}Z`;
+    g+=`<path d="${area}" fill="var(--blue)" opacity=".1"/><path d="${line}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>`;
+    g+=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.y)}" r="${i===pts.length-1?6:4}" fill="${i===pts.length-1?'var(--red)':'var(--blue)'}"><title>${esc(p.l)} : ${p.y} %</title></circle>`).join('');
+    g+=pts.map((p,i)=>(i%step===0||i===pts.length-1)&&!(i!==pts.length-1&&pts.length-1-i<step)?`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${esc(p.l)}</text>`:'').join('');
+    const lp=pts[pts.length-1];g+=`<text x="${Math.min(x(pts.length-1),W-R-30)}" y="${y(lp.y)-12}" text-anchor="middle" style="fill:var(--red);font-weight:700;font-size:15px">${lp.y} %</text>`;
+    s.innerHTML=`<title>${esc(label)}</title>`+g;
+  };
+  const ro=new ResizeObserver(draw);ro.observe(s);ros.push(ro);
+}
+function spark(sc){
+  if(sc.length<2)return '<span class="note">–</span>';
+  const W=90,H=28,x=i=>3+i*(W-6)/(sc.length-1),y=v=>H-3-(H-6)*v/100;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${sc.map((v,i)=>`${i?'L':'M'}${x(i)},${y(v)}`).join('')}" fill="none" stroke="var(--blue)" stroke-width="2"/><circle cx="${x(sc.length-1)}" cy="${y(sc[sc.length-1])}" r="3" fill="var(--red)"/></svg>`;
+}
+function stats(S,id){
+  const r=(S.res[id]||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)),sc=r.map(x=>x.score);
+  const k=Math.min(3,Math.floor(sc.length/2)),delta=k?avg(sc.slice(-k))-avg(sc.slice(0,k)):null;
+  const cats={};r.forEach(x=>Object.entries(x.cats||{}).forEach(([c,n])=>cats[c]=(cats[c]||0)+n));
+  const main=Object.entries(cats).filter(([c])=>CATS[c]).sort((a,b)=>b[1]-a[1])[0];
+  const ex=r.flatMap(x=>x.ex||[]);
+  return {r,sc,m:avg(sc),delta,cats,main:main?main[0]:null,ex,exr:ex.length?Math.round(100*ex.reduce((s,e)=>s+e.ok,0)/ex.reduce((s,e)=>s+e.total,0)):null};
+}
+function weeks(list){
+  const g={};list.forEach(r=>{const d=dparse(r.date);d.setDate(d.getDate()-((d.getDay()+6)%7));const k=dkey(d);(g[k]=g[k]||[]).push(r.score)});
+  return Object.keys(g).sort().map(k=>({l:dfmt(k),y:avg(g[k])}));
+}
+const catBars=(cats)=>{const e=Object.entries(cats).filter(([c])=>CATS[c]).sort((a,b)=>b[1]-a[1]),mx=e[0]?e[0][1]:1;
+  return e.length?`<div class="bars">${e.map(([c,n])=>`<div><span>${esc(CATS[c].n)}</span><b style="width:${n/mx*100}%;background:var(--c-${c})"></b><span>${n}</span></div>`).join('')}</div>`:'<p class="note">Aucune erreur enregistrée pour l’instant.</p>'};
+
+/* Seconde chance : élèves concernés et progression (1re tentative → dernière reprise) */
+function toRedoOf(S,id){const lastD={};TD.results.filter(r=>r.a===id&&r.d).forEach(r=>lastD[r.d]=r);
+  return Object.values(lastD).filter(r=>r.err>0&&(S.dict.find(d=>d.id===r.d)||{}).lv===S.lv[id]).length}
+function scStats(id){
+  const by={};TD.results.filter(r=>r.d&&(!id||r.a===id)).forEach(r=>{const k=r.a+'|'+r.d;(by[k]=by[k]||[]).push(r)});
+  const P=Object.values(by).filter(a=>a.length>1).map(a=>({b:a[0],f:a[a.length-1]}));
+  const sum=f=>P.reduce((t,p)=>t+f(p),0);
+  return {n:P.length,sb:avg(P.map(p=>p.b.score)),sf:avg(P.map(p=>p.f.score)),eb:sum(p=>p.b.err),ef:sum(p=>p.f.err),ok:P.filter(p=>p.f.err===0).length};
+}
+function scLine(x){if(!x.n)return '';const g=x.sf-x.sb;
+  return `<b>${x.n}</b> dictée${x.n>1?'s':''} refaite${x.n>1?'s':''} · note moyenne <b>${x.sb} % → ${x.sf} %</b> <em class="${g>=0?'up':'down'}" style="font-weight:700">${g>=0?'+':''}${g} points</em> · fautes ${x.eb} → ${x.ef} · <b>${x.ok}</b> réussie${x.ok>1?'s':''} sans faute`}
+
+function board(S){
+  const all=ids.flatMap(id=>S.res[id]||[]),st={};ids.forEach(id=>st[id]=stats(S,id));
+  const today=new Date();today.setHours(0,0,0,0);
+  const ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return dkey(d)};
+  const recent=avg(all.filter(r=>r.date>ago(14)).map(r=>r.score)),before=avg(all.filter(r=>r.date>ago(28)&&r.date<=ago(14)).map(r=>r.score));
+  const dl=recent!==null&&before!==null?recent-before:null;
+  const ex=all.flatMap(r=>r.ex||[]),exr=ex.length?Math.round(100*ex.reduce((s,e)=>s+e.ok,0)/ex.reduce((s,e)=>s+e.total,0)):null;
+  const cats={};all.forEach(r=>Object.entries(r.cats||{}).forEach(([c,n])=>cats[c]=(cats[c]||0)+n));
+  const help=ids.filter(id=>st[id].m!==null&&(st[id].m<60||(st[id].delta!==null&&st[id].delta<=-8)));
+  const nopwd=ids.filter(id=>!S.pwd[id]).length;
+  $('#tp').innerHTML=`${nopwd?`<div class="banner"><b>${nopwd} élève${nopwd>1?'s n’ont':' n’a'} pas encore de mot de passe.</b> Ils ne peuvent pas se connecter. <button class="link" id="gomdp">Saisir les mots de passe</button></div>`:''}
+  <div class="kpis">
+   <div class="card"><strong>${recent??'–'} %</strong><span>moyenne de la classe, 2 dernières semaines</span>${dl!==null?`<br><em class="${dl>=0?'up':'down'}">${dl>=0?'+':''}${dl} points</em> <span>par rapport aux 2 semaines d’avant</span>`:''}</div>
+   <div class="card"><strong>${all.length}</strong><span>dictées faites par ${ids.filter(id=>st[id].r.length).length} élèves sur 31</span></div>
+   <div class="card"><strong>${ex.length}</strong><span>exercices de remédiation faits${exr!==null?`, ${exr} % de bonnes réponses`:''}</span></div>
+   <div class="card"><strong style="color:var(--red)">${help.length}</strong><span>élèves à accompagner (moyenne sous 60 % ou en baisse)</span></div>
+  </div>
+  ${(()=>{const act=TD.accounts.filter(a=>a.second),tn=act.reduce((t,a)=>t+a.second.n,0),td=act.reduce((t,a)=>t+a.second.done,0);
+     const elig=ids.filter(id=>!(TD.accounts.find(a=>a.id===id)||{}).second&&toRedoOf(S,id)>0),x=scStats(null);
+     return `<div class="card" style="margin-bottom:18px"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><h2>🔁 Seconde chance</h2>
+       <button class="btn" id="sc-all" ${elig.length?'':'disabled'}>Seconde chance pour toute la classe${elig.length?` (${elig.length} élève${elig.length>1?'s':''})`:''}</button></div>
+       ${act.length?`<p style="margin:10px 0 6px"><b>En cours pour ${act.length} élève${act.length>1?'s':''}</b> · dictées refaites : <b>${td} / ${tn}</b></p><div style="height:12px;border-radius:99px;background:var(--blue-bg);overflow:hidden" role="img" aria-label="${tn?Math.round(100*td/tn):0} % refaites"><div style="height:100%;width:${tn?Math.round(100*td/tn):0}%;background:var(--blue)"></div></div>`:`<p class="note" style="margin:10px 0 0">Aucune seconde chance en cours.${elig.length?'':' Aucun élève n’a de dictée ratée à refaire à son niveau.'}</p>`}
+       ${x.n?`<p style="margin:12px 0 0">Depuis le début : ${scLine(x)}.</p>`:''}</div>`})()}
+  <div class="dash">
+   <div class="card"><h2>Progression de la classe</h2><p class="note" style="margin:4px 0 0">Note moyenne par semaine, en %</p><div class="fig" id="cc"><svg role="img"></svg></div></div>
+   <div class="card"><h2>Types d’erreurs de la classe</h2>${catBars(cats)}
+    ${help.length?`<h2 style="margin-top:20px;font-size:18px">Élèves à accompagner</h2><div class="help">${help.map(id=>`<button data-sel="${id}">${id}</button>`).join('')}</div>`:''}</div>
+  </div>
+  <div class="card"><h2 style="margin-bottom:8px">Résultats des élèves</h2><p class="note" style="margin:0 0 8px">Cliquez sur un élève pour voir son détail. Le niveau se change directement dans le tableau.</p><div class="scroll"><table><thead><tr><th>N°</th><th>Identifiant</th><th>Niveau</th><th class="hide-s">Dictées</th><th>Moyenne</th><th>Progrès</th><th class="hide-s">Difficulté principale</th><th class="hide-s">Exercices</th></tr></thead><tbody>${ids.map((id,i)=>{const s=st[id];
+    return `<tr class="click" data-row="${id}"><td class="n">${i+1}</td><td><button class="link" data-sel="${id}">${id}</button>${(TD.accounts.find(a=>a.id===id)||{}).second?' <span title="Seconde chance en cours">🔁</span>':''}</td><td><select data-id="${id}" aria-label="Niveau de ${id}">${[0,1,2,3,4,5,6].map(n=>`<option ${n===S.lv[id]?'selected':''}>${n}</option>`).join('')}</select>${S.lv[id]>0?` <button class="btn ghost" data-l0="${id}" style="min-height:36px;padding:2px 10px;font-size:14px" title="Envoyer ${id} au niveau 0 (très facile)">Niveau 0</button>`:` <button class="btn" data-l0off="${id}" style="min-height:36px;padding:2px 10px;font-size:14px" title="Retour au niveau ${(TD.accounts.find(a=>a.id===id)||{}).prev||1}">Retirer le niveau 0</button>`}</td><td class="n hide-s">${s.r.length}</td><td class="n">${s.m===null?'–':s.m+' %'}</td><td><div style="display:flex;align-items:center;gap:8px">${spark(s.sc)}${s.delta!==null?`<span class="${s.delta>=0?'up':'down'}" style="font-weight:700;font-size:14px;white-space:nowrap">${s.delta>=0?'+':''}${s.delta}</span>`:''}</div></td><td class="hide-s">${s.main?`<span class="chip" style="color:var(--c-${s.main})"><i></i>${esc(CATS[s.main].n)}</span>`:'–'}</td><td class="n hide-s">${s.ex.length?`${s.ex.length} · ${s.exr} %`:'–'}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  chart($('#cc'),weeks(all),{label:'Progression de la classe'});
+  $('#gomdp')&&($('#gomdp').onclick=()=>{tab='mdp';render()});
+  {const b=$('#sc-all');if(b)b.onclick=async()=>{if(!confirm('Lancer une seconde chance pour tous les élèves qui ont des dictées ratées à leur niveau ?'))return;b.disabled=true;if(await act('set_second_chance_all',{})){TD=null;render()}else b.disabled=false}}
+  document.querySelectorAll('[data-l0off]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const a=TD.accounts.find(x=>x.id===b.dataset.l0off)||{},to=a.prev||1;
+    if(await act('set_level',{uid:b.dataset.l0off,lv:to})){a.level=to;a.prev=null;render()}});
+  document.querySelectorAll('[data-l0]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const id=b.dataset.l0;
+    if(!confirm(`Envoyer ${id} au niveau 0 (un seul groupe nominal, mots très simples) ?`))return;
+    {const a=TD.accounts.find(x=>x.id===id);if(await act('set_level',{uid:id,lv:0})){a.prev=a.prev||a.level;a.level=0;render()}}});
+  document.querySelectorAll('select[data-id]').forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=async()=>{if(await act('set_level',{uid:s.dataset.id,lv:+s.value})){TD.accounts.find(a=>a.id===s.dataset.id).level=+s.value}}});
+  document.querySelectorAll('[data-sel]').forEach(b=>b.onclick=e=>{e.stopPropagation();sel=b.dataset.sel;render();scrollTo(0,0)});
+  document.querySelectorAll('[data-row]').forEach(r=>r.onclick=()=>{sel=r.dataset.row;render();scrollTo(0,0)});
+}
+
+function pupil(S,id){
+  const s=stats(S,id);
+  const words={};s.r.forEach(r=>(r.miss||[]).forEach(w=>{const k=w.toLowerCase();words[k]=(words[k]||0)+1}));
+  const tw=Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const acc=TD.accounts.find(a=>a.id===id)||{},toRedo=toRedoOf(S,id),scx=scStats(id);
+  const sc=acc.second?`<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>🔁 Seconde chance en cours</b> · dictées refaites : <b>${acc.second.done} / ${acc.second.n}</b></span><button class="btn ghost" id="sc-off">Arrêter la seconde chance</button></div>`
+    :`<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span class="note">${toRedo?`<b>${toRedo} dictée${toRedo>1?'s':''}</b> avec des erreurs au niveau ${S.lv[id]}. L’élève les refera dans l’ordre où il les a faites.`:`Aucune dictée ratée à refaire au niveau ${S.lv[id]}.`}</span><button class="btn" id="sc-on" ${toRedo?'':'disabled'}>🔁 Seconde chance</button></div>`;
+  const scP=scx.n?`<p class="note" style="margin:-8px 0 18px">Seconde chance, depuis le début : ${scLine(scx)}.</p>`:'';
+  $('#tp').innerHTML=`<button class="btn ghost back" id="bk">← Retour au tableau de bord</button>
+  <div class="who2"><h2>${id}</h2>${S.lv[id]>0?`<button class="btn ghost" id="pl0">⬇ Niveau 0</button>`:''}<label for="plv" style="margin:0">Niveau</label><select id="plv" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option ${n===S.lv[id]?'selected':''}>${n}</option>`).join('')}</select>${S.lv[id]===0?`<span class="note">Niveau 0 choisi par vous : pas de passage automatique.</span><button class="btn" id="pl0off">Retirer le niveau 0 (retour au niveau ${(TD.accounts.find(a=>a.id===id)||{}).prev||1})</button>`:''}${S.lv[id]>=1&&S.lv[id]<6?`<span class="note">${(TD.accounts.find(a=>a.id===id)||{}).perfect||0} / 5 dictées sans faute du premier coup vers le niveau ${S.lv[id]+1}</span>`:''}</div>${sc}${scP}
+  <div class="kpis">
+   <div class="card"><strong>${s.m??'–'} %</strong><span>moyenne sur ${s.r.length} dictée${s.r.length>1?'s':''}</span></div>
+   <div class="card"><strong class="${s.delta===null?'':s.delta>=0?'up':'down'}">${s.delta===null?'–':(s.delta>=0?'+':'')+s.delta}</strong><span>points de progrès (dernières dictées par rapport aux premières)</span></div>
+   <div class="card"><strong>${s.ex.length}</strong><span>exercices faits${s.exr!==null?`, ${s.exr} % de réussite`:''}</span></div>
+  </div>
+  <div class="dash">
+   <div class="card"><h2>Progression</h2><p class="note" style="margin:4px 0 0">Note de chaque dictée, en %</p><div class="fig" id="pc"><svg role="img"></svg></div></div>
+   <div class="card"><h2>Types d’erreurs</h2>${catBars(s.cats)}${tw.length?`<h2 style="margin-top:20px;font-size:18px">Mots ratés</h2><div class="words">${tw.map(([w,n])=>`<span>${esc(w)}${n>1?` ×${n}`:''}</span>`).join('')}</div>`:''}</div>
+  </div>
+  <div class="card scroll"><h2 style="margin-bottom:8px">Historique</h2><table><thead><tr><th>Date</th><th>Dictée</th><th>Note</th><th>Fautes</th><th class="hide-s">Erreurs</th><th>Exercice</th></tr></thead><tbody>${s.r.slice().reverse().map(r=>`<tr><td class="n" style="text-align:left">${dfmt(r.date)}</td><td>${esc(r.t)}</td><td class="n">${r.score} %</td><td class="n">${r.err}</td><td class="hide-s"><div style="display:flex;flex-wrap:wrap;gap:4px">${Object.entries(r.cats||{}).filter(([c])=>CATS[c]).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<span class="chip" style="color:var(--c-${c})"><i></i>${esc(CATS[c].n)} ${n}</span>`).join('')}</div></td><td>${(r.ex||[]).filter(e=>CATS[e.cat]).map(e=>`<span class="chip" style="color:var(--c-${e.cat})">${e.ok}/${e.total}</span>`).join(' ')||'<span class="note">non fait</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Pas encore de dictée.</td></tr>'}</tbody></table></div>`;
+  chart($('#pc'),s.r.map(r=>({l:dfmt(r.date),y:r.score})),{label:'Progression de '+id});
+  $('#bk').onclick=()=>{sel=null;render()};
+  {const on=$('#sc-on'),off=$('#sc-off');
+   if(on)on.onclick=async()=>{if(await act('set_second_chance',{uid:id,on_:true})){TD=null;render()}};
+   if(off)off.onclick=async()=>{if(await act('set_second_chance',{uid:id,on_:false})){TD=null;render()}};}
+  $('#pl0off')&&($('#pl0off').onclick=async()=>{const a=TD.accounts.find(x=>x.id===id)||{},to=a.prev||1;if(await act('set_level',{uid:id,lv:to})){a.level=to;a.prev=null;render()}});
+  $('#pl0')&&($('#pl0').onclick=async()=>{if(!confirm(`Envoyer ${id} au niveau 0 (un seul groupe nominal, mots très simples) ?`))return;{const a=TD.accounts.find(x=>x.id===id);if(await act('set_level',{uid:id,lv:0})){a.prev=a.prev||a.level;a.level=0;render()}}});
+  $('#plv').onchange=async e=>{if(await act('set_level',{uid:id,lv:+e.target.value}))TD.accounts.find(a=>a.id===id).level=+e.target.value};
+}
+
+function dicts(S){
+  $('#tp').innerHTML=`<div class="dgrid"><div class="dl">${[0,1,2,3,4,5,6].map(l=>{const ds=S.dict.filter(d=>d.lv===l);return `<details class="lv"><summary>Niveau ${l} <span class="pill">${ds.length} dictée${ds.length>1?'s':''}</span><span class="note" style="font-weight:400">${esc(LEVELS[l].desc)}</span></summary>${ds.map(d=>`<div class="card"><h3>${esc(d.t)}<span class="note" style="font-weight:400">${d.x.split(/\s+/).length} mots</span><button class="x" data-del="${esc(d.id)}">Supprimer</button></h3><p>${esc(d.x)}</p></div>`).join('')}</details>`}).join('')}</div>
+   <form class="card" id="nf"><h2>Ajouter une dictée</h2>
+    <label for="nt">Titre</label><input type="text" id="nt" placeholder="Le jardin" maxlength="120">
+    <label for="nl">Niveau</label><select id="nl">${[0,1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>
+    <label for="nx">Texte de la dictée</label><textarea class="plain" id="nx" rows="6" maxlength="2000" placeholder="Le jardin est plein de fleurs."></textarea>
+    <label for="nh">Mots difficiles (niveaux 1 à 3), séparés par des virgules</label><input type="text" id="nh" placeholder="jardin, fleurs">
+    <p class="err" id="nerr"></p><button class="btn" type="submit" id="nadd">Ajouter</button></form></div>`;
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Confirmer la suppression';return}
+    if(await act('delete_dictation',{did:b.dataset.del})){TD.dictations=TD.dictations.filter(d=>d.id!==b.dataset.del);render()}});
+  $('#nf').onsubmit=async e=>{e.preventDefault();const t=$('#nt').value.trim(),x=$('#nx').value.trim();
+    if(!t||!x){$('#nerr').textContent='Indiquez un titre et un texte.';return}
+    $('#nadd').disabled=true;
+    const lv=+$('#nl').value,h=$('#nh').value.split(',').map(s=>s.trim()).filter(Boolean);
+    try{const id=await rpc('add_dictation',{tok:T(),lv,title:t,body:x,hints:h});TD.dictations.push({id,lv,t,x,h});render()}
+    catch(er){$('#nerr').textContent=er.message;$('#nadd').disabled=false}};
+}
+
+function passwords(S){
+  const n=ids.filter(id=>S.pwd[id]).length;
+  $('#tp').innerHTML=`<div class="dgrid no-print"><div class="card"><h2>Mots de passe des élèves</h2>
+    <p class="note" style="margin:6px 0 10px">${n} / 31 élèves ont un mot de passe. Les mots de passe sont enregistrés chiffrés : personne ne peut les relire, pas même vous. Notez-les avant d’enregistrer, ou imprimez les étiquettes juste après. Laisser une case vide ne change rien. Les majuscules ne comptent pas pour les élèves.</p>
+    <div class="scroll"><table class="pw"><thead><tr><th>N°</th><th>Identifiant</th><th>État</th><th>Nouveau mot de passe</th></tr></thead><tbody>${ids.map((id,i)=>`<tr><td class="n">${i+1}</td><td>${id}</td><td>${S.pwd[id]?'<span class="ok-tag">défini</span>':'<span class="no-tag">à définir</span>'}</td><td><input type="text" data-pw="${id}" aria-label="Mot de passe de ${id}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex. mesange7"></td></tr>`).join('')}</tbody></table></div>
+    <p class="err" id="perr"></p><button class="btn" id="psave">Enregistrer les mots de passe</button></div>
+   <div><div class="card"><h2>Coller une liste</h2><p class="note" style="margin:6px 0 0">Une ligne par élève : le numéro puis le mot de passe. Exemple : « 1 mesange7 » ou « 12 rougegorge24 ».</p>
+     <label for="plist">Liste</label><textarea class="plain" id="plist" rows="8" placeholder="1 mesange7&#10;2 merle15&#10;3 pinson4"></textarea>
+     <button class="btn ghost" id="pfill" style="margin-top:10px">Remplir le tableau</button></div>
+    <div class="card" style="margin-top:18px"><h2>Votre mot de passe</h2><label for="tpw">Nouveau mot de passe enseignant (8 caractères minimum)</label><input type="password" id="tpw" autocomplete="new-password"><p class="err" id="terr"></p><button class="btn ghost" id="tsave">Changer</button></div></div></div>
+   <div id="slips"></div>`;
+  $('#pfill').onclick=()=>{let k=0;$('#plist').value.split('\n').forEach(l=>{const m=l.trim().match(/^(?:elevegld)?0?(\d{1,2})[\s;:,.\t-]+(\S+)/i);if(m&&+m[1]>=1&&+m[1]<=31){const inp=document.querySelector(`[data-pw="${ids[+m[1]-1]}"]`);inp.value=m[2];k++}});$('#perr').textContent=k?`${k} mot${k>1?'s':''} de passe placé${k>1?'s':''} dans le tableau. Vérifiez puis enregistrez.`:'Aucune ligne reconnue.'};
+  $('#psave').onclick=async()=>{const p={};document.querySelectorAll('[data-pw]').forEach(i=>{const v=i.value.trim().toLowerCase();if(v)p[i.dataset.pw]=v});
+    const list=Object.entries(p);if(!list.length){$('#perr').textContent='Aucun mot de passe saisi.';return}
+    if(list.some(([,v])=>v.length<4)){$('#perr').textContent='Chaque mot de passe doit faire au moins 4 caractères.';return}
+    $('#psave').disabled=true;
+    try{const n2=await rpc('set_passwords',{tok:T(),pwds:p});list.forEach(([k])=>TD.accounts.find(a=>a.id===k).pwd=true);
+      const keepList=list;render();
+      $('#slips').innerHTML=`<div class="card" style="margin-top:18px"><div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><b class="ok-tag">${n2} mot${n2>1?'s':''} de passe enregistré${n2>1?'s':''}.</b><button class="btn" id="pprint">Imprimer les étiquettes</button></div><p class="note no-print">Ces étiquettes ne s’affichent qu’une fois : imprimez-les maintenant.</p><div class="slips">${keepList.map(([k,v])=>`<div class="slip">Identifiant<b>${esc(k)}</b>Mot de passe<b>${esc(v)}</b></div>`).join('')}</div></div>`;
+      $('#pprint').onclick=()=>window.print();$('#slips').scrollIntoView({behavior:'smooth'});
+    }catch(e){$('#perr').textContent=e.message;$('#psave').disabled=false}};
+  $('#tsave').onclick=async()=>{const v=$('#tpw').value;if(v.length<8){$('#terr').textContent='8 caractères minimum.';return}
+    try{await rpc('set_passwords',{tok:T(),pwds:{enseignant:v}});$('#tpw').value='';$('#terr').textContent='Mot de passe changé.'}catch(e){$('#terr').textContent=e.message}};
+}
+
+$('#logout').onclick=async()=>{stopSpeak();DYS=false;document.body.classList.remove('dys');dysObs&&dysObs.disconnect();const t=T();sess=null;keep();ME=null;choosing=true;TD=null;cur=null;sel=null;render();try{await rpc('logout',{tok:t})}catch(e){}};
+window.speechSynthesis?.getVoices();
+render();
+}
+</script>
+</body>
+</html>
