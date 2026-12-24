@@ -277,7 +277,17 @@ function idFrom(raw){const n0=norm(raw);if(n0==='enseignant')return 'enseignant'
 function tok(s){return (s.replace(/[’`]/g,"'").match(/[\p{L}\p{N}'-]+|[.,;:!?«»"—]/gu)||[])}
 const isP=t=>!/[\p{L}\p{N}]/u.test(t);
 function join(ts){return ts.map((t,i)=>(i&&!/^[.,]$/.test(t)&&ts[i-1]!=='-'?' ':'')+t).join('').replace(/'/g,'’')}
+/* Dictée réussie pour le passage de niveau : aucune faute, ou une seule faute d’orthographe d’un mot (copiée 5 fois) */
+const reussie=r=>r.err===0||(r.err===1&&((r.cats||{}).lex||0)===1);
 const PRON=new Set(['je','j’','tu','il','elle','on','nous','vous','ils','elles']);
+const AUX=[['est','sont','es','suis','sommes','êtes'],['a','ont','as','ai','avons','avez'],['va','vont','vas','vais','allons','allez'],['fait','font','fais','faisons','faites'],['dit','disent','dis','dites'],['était','étaient'],['avait','avaient']];
+/* pl = forme plurielle (…ent / …ont), sg = autre forme du même verbe : même début (au moins 2 lettres), fin courte */
+function verbAcc(pl,sg){
+  if(!/(ent|ont)$/.test(pl)||pl.length<4)return false;
+  let p=0;while(p<pl.length&&p<sg.length&&pl[p]===sg[p])p++;
+  if(p<2||sg.length>=pl.length||pl.length-p<3)return false;
+  return /^(t|d|a|e|s|x|it|ut|is|ra|a|)$/.test(sg.slice(p))&&pl.slice(p).length<=6;
+}
 const pc=t=>/^[.!?]$/.test(t)?'ponct':'virg';
 function classify(w,s,prev){
   if(w==null||s==null){const t=w??s;return isP(t)?pc(t):'oubli'}
@@ -292,6 +302,9 @@ function classify(w,s,prev){
   if(same(/(aient|ait|ais|ai)$/))return 'sujet';
   if(lw===ls+'nt'||ls===lw+'nt')return 'sujet';
   if(['s','x','e','es'].some(a=>lw===ls+a||ls===lw+a))return prev&&PRON.has(prev.toLowerCase().replace(/'/g,'’'))?'sujet':'pluriel';
+  // Accord sujet-verbe des verbes irréguliers : est/sont, va/vont, dort/dorment, finit/finissent, sera/seront…
+  if(AUX.some(g=>g.includes(lw)&&g.includes(ls)))return 'sujet';
+  if(verbAcc(lw,ls)||verbAcc(ls,lw))return 'sujet';
   return 'lex';
 }
 function diff(ref,ans,lenient){
@@ -476,7 +489,7 @@ function student(){
   const m=avg(res.slice(-5).map(r=>r.score));
   app.innerHTML=`<div class="stu">
    <aside class="card"><div class="lvl"><b>${lv}</b><div><h2>Niveau ${lv}</h2><span>${esc(cfg.desc)}</span></div></div>
-    ${lv===0?`<p class="note" style="margin:0 0 6px">Ton enseignant a choisi ce niveau pour toi.</p>`:''}${lv>=1&&lv<6?`<p class="note" style="margin:0 0 6px"><b>${'★'.repeat(Math.min(ME.perfect||0,5))}${'☆'.repeat(5-Math.min(ME.perfect||0,5))}</b> ${ME.perfect||0} / 5 dictées sans faute du premier coup pour passer au niveau ${lv+1}.</p>`:''}<p class="note">${m!==null?`Ta moyenne sur tes dernières dictées : <b>${m} %</b>.`:''}</p>
+    ${lv===0?`<p class="note" style="margin:0 0 6px">Ton enseignant a choisi ce niveau pour toi.</p>`:''}${lv>=1&&lv<6?`<p class="note" style="margin:0 0 6px"><b>${'★'.repeat(Math.min(ME.perfect||0,5))}${'☆'.repeat(5-Math.min(ME.perfect||0,5))}</b> ${ME.perfect||0} / 5 dictées réussies du premier coup pour passer au niveau ${lv+1}.<br><span style="font-size:.9em">Réussie = aucune faute, ou une seule faute sur l’orthographe d’un mot.</span></p>`:''}<p class="note">${m!==null?`Ta moyenne sur tes dernières dictées : <b>${m} %</b>.`:''}</p>
     <p class="note" style="margin:10px 0 0"><b>${mine.filter(d=>last(d.id)).length} / ${mine.length}</b> dictées faites.</p><ul class="list">${mine.map((d,i)=>{const r=last(d.id),dom=d.t.split(' : ')[0],prev=i?mine[i-1].t.split(' : ')[0]:'';return `${dom!==prev&&d.t.includes(' : ')?`<li class="dom">${esc(dom)}</li>`:''}<li><button data-d="${esc(d.id)}" ${r?'data-done="1" disabled title="Dictée déjà faite"':''} aria-current="${!choosing&&cur&&d.id===cur.id}"><span>${esc(d.t.includes(' : ')?d.t.split(' : ').slice(1).join(' : '):d.t)}</span>${r?`<span class="pill">${r.score} %</span>`:'<span class="pill todo">à faire</span>'}</button></li>`}).join('')||'<li class="note">Aucune dictée pour ce niveau pour l’instant.</li>'}</ul>
    </aside>
    <section id="work"></section></div>`;
@@ -542,9 +555,9 @@ function work(cfg){
     {const it=(ME.second||[]).find(x=>x.d===d.id&&!x.done);if(it)it.done=true}
     try{sessionStorage.removeItem(dk)}catch(_){}
     correct(r,rid);
-    if(r.err===0){try{const old=ME.level;ME=await rpc('student_home',{tok:T()});
-      if(ME.level>old)$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;border:3px solid var(--blue);text-align:center"><h2 style="font-size:28px;color:var(--blue)">🎉 Bravo ! Tu passes au niveau ${ME.level} !</h2><p>Tu as réussi 5 dictées sans aucune faute. Clique sur « Dictée suivante » pour commencer le niveau ${ME.level}.</p></div>`);
-      else if(ME.level>=1){const n=ME.perfect||0;$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;text-align:center"><b>${'★'.repeat(Math.min(n,5))}${'☆'.repeat(5-Math.min(n,5))}</b> ${n} / 5 dictées sans faute du premier coup pour passer au niveau suivant.</div>`)}
+    if(reussie(r)){try{const old=ME.level;ME=await rpc('student_home',{tok:T()});
+      if(ME.level>old)$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;border:3px solid var(--blue);text-align:center"><h2 style="font-size:28px;color:var(--blue)">🎉 Bravo ! Tu passes au niveau ${ME.level} !</h2><p>Tu as réussi 5 dictées du premier coup. Clique sur « Dictée suivante » pour commencer le niveau ${ME.level}.</p></div>`);
+      else if(ME.level>=1){const n=ME.perfect||0;$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;text-align:center"><b>${'★'.repeat(Math.min(n,5))}${'☆'.repeat(5-Math.min(n,5))}</b> ${n} / 5 dictées réussies du premier coup pour passer au niveau suivant.</div>`)}
     }catch(_){}}};
 }
 
@@ -558,7 +571,7 @@ function correct(r,rid){
     if(o.k==='miss')return pre+`<span class="w miss" ${col(o.c)}${t}>${esc(o.w)}</span>`;
     return pre+`<span class="w extra" ${col(o.c)}${t}>${esc(o.s)}</span>`}).join('');
   const found=Object.entries(r.cats).sort((a,b)=>b[1]-a[1]);
-  const msg=r.err===0?'Bravo, aucune faute !':r.err<=2?'Très bien, presque parfait.':r.err<=5?'Bon travail ! Regarde tes erreurs : chaque couleur est un type d’erreur.':'Continue, tu vas progresser. Chaque couleur est un type d’erreur.';
+  const msg=r.err===0?'Bravo, aucune faute !':reussie(r)?'Très bien ! Une seule erreur sur un mot : elle ne t’empêche pas de réussir ta dictée, mais copie bien ce mot.':r.err<=2?'Très bien, presque parfait.':r.err<=5?'Bon travail ! Regarde tes erreurs : chaque couleur est un type d’erreur.':'Continue, tu vas progresser. Chaque couleur est un type d’erreur.';
   $('#work').innerHTML=`<div class="sheet">
    <div class="sheet-head"><h2 class="script">${esc(d.t)}</h2>${dysBtn()}<div class="score"><strong>${r.score} %</strong><span>${r.err} ${r.err>1?'fautes':'faute'}</span></div></div>
    <div class="hints">${msg} Mot barré : ta réponse, avec la bonne écriture au-dessus. Souligné en pointillés : mot oublié.</div>
@@ -796,7 +809,7 @@ function pupil(S,id){
     :`<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span class="note">${toRedo?`<b>${toRedo} dictée${toRedo>1?'s':''}</b> avec des erreurs au niveau ${S.lv[id]}. L’élève les refera dans l’ordre où il les a faites.`:`Aucune dictée ratée à refaire au niveau ${S.lv[id]}.`}</span><button class="btn" id="sc-on" ${toRedo?'':'disabled'}>🔁 Seconde chance</button></div>`;
   const scP=scx.n?`<p class="note" style="margin:-8px 0 18px">Seconde chance, depuis le début : ${scLine(scx)}.</p>`:'';
   $('#tp').innerHTML=`<button class="btn ghost back" id="bk">← Retour au tableau de bord</button>
-  <div class="who2"><h2>${id}</h2>${S.lv[id]>0?`<button class="btn ghost" id="pl0">⬇ Niveau 0</button>`:''}<label for="plv" style="margin:0">Niveau</label><select id="plv" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option ${n===S.lv[id]?'selected':''}>${n}</option>`).join('')}</select>${S.lv[id]===0?`<span class="note">Niveau 0 choisi par vous : pas de passage automatique.</span><button class="btn" id="pl0off">Retirer le niveau 0 (retour au niveau ${(TD.accounts.find(a=>a.id===id)||{}).prev||1})</button>`:''}${S.lv[id]>=1&&S.lv[id]<6?`<span class="note">${(TD.accounts.find(a=>a.id===id)||{}).perfect||0} / 5 dictées sans faute du premier coup vers le niveau ${S.lv[id]+1}</span>`:''}</div>${sc}${scP}
+  <div class="who2"><h2>${id}</h2>${S.lv[id]>0?`<button class="btn ghost" id="pl0">⬇ Niveau 0</button>`:''}<label for="plv" style="margin:0">Niveau</label><select id="plv" style="width:auto">${[0,1,2,3,4,5,6].map(n=>`<option ${n===S.lv[id]?'selected':''}>${n}</option>`).join('')}</select>${S.lv[id]===0?`<span class="note">Niveau 0 choisi par vous : pas de passage automatique.</span><button class="btn" id="pl0off">Retirer le niveau 0 (retour au niveau ${(TD.accounts.find(a=>a.id===id)||{}).prev||1})</button>`:''}${S.lv[id]>=1&&S.lv[id]<6?`<span class="note">${(TD.accounts.find(a=>a.id===id)||{}).perfect||0} / 5 dictées réussies du premier coup vers le niveau ${S.lv[id]+1}</span>`:''}</div>${sc}${scP}
   <div class="kpis">
    <div class="card"><strong>${s.m??'–'} %</strong><span>moyenne sur ${s.r.length} dictée${s.r.length>1?'s':''}</span></div>
    <div class="card"><strong class="${s.delta===null?'':s.delta>=0?'up':'down'}">${s.delta===null?'–':(s.delta>=0?'+':'')+s.delta}</strong><span>points de progrès (dernières dictées par rapport aux premières)</span></div>
