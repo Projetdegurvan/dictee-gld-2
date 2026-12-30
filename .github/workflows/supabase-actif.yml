@@ -1,0 +1,21 @@
+# Garde la base Supabase active : l'offre gratuite met en pause un projet resté 7 jours sans activité.
+# Tous les 3 jours, un petit appel à la base (lecture seule, avec la clé publique déjà présente dans index.html).
+# On peut aussi le lancer à la main : onglet Actions > « Garder Supabase actif » > Run workflow.
+name: Garder Supabase actif
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Appel à la base
+        env:
+          URL: https://gcepqwolttytectybhqw.supabase.co
+          KEY: sb_publishable_gMtJKzAUAZqPkj5Zjrk-Gw_PXbwNCLZ
+        run: |
+          code=$(curl -s -o r.txt -w '%{http_code}' --retry 3 --retry-delay 20 -X POST "$URL/rest/v1/rpc/needs_setup" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "Réponse : $(cat r.txt) (HTTP $code)"
+          test "$code" = 200
