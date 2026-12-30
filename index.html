@@ -50,6 +50,14 @@ input[type=text],input[type=password],select,textarea.plain{width:100%;min-heigh
 .lvl span{font-size:15px;color:var(--soft)}
 .list{list-style:none;margin:16px 0 0;padding:0 4px 0 0;display:grid;gap:8px;max-height:min(62vh,620px);overflow-y:auto}
 .list .dom{font-size:13px;font-weight:700;color:var(--soft);margin-top:8px}
+/* fenêtre d’enregistrement de la voix */
+.recm{position:fixed;inset:0;background:rgba(20,30,50,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.recw{background:var(--paper);border-radius:16px;max-width:860px;width:100%;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.recw .rp{padding:8px 10px;border-radius:10px;border:2px solid transparent}.recw .rp.done{background:var(--blue-bg)}.recw .rp.live{border-color:var(--red)}
+.recw .rp .q{font-size:20px}.recw .rbtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+body.noscroll{overflow:hidden}
+.btn.small{min-height:38px;padding:4px 12px;font-size:15px}
+.vtag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line)}.vtag.ok{background:var(--blue-bg);border-color:var(--ok)}.vtag.wait{border-color:#d08a00;color:#8a5a00}.vtag.none{color:var(--soft)}
 details.lv{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:4px 14px}
 details.lv summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700}
 details.lv[open]{padding-bottom:14px}
@@ -347,13 +355,32 @@ function frVoices(){
   vs.filter(v=>/^fr/i.test(v.lang)).forEach(add);
   return o;
 }
+/* Découpage de la lecture : une phrase, ou un groupe nominal par ligne (niveaux 0 et 1). Les enregistrements de l’enseignant suivent le même découpage. */
+const splitParts=text=>{const clean=text.replace(/[«»]/g,'').replace(/\s*\n+\s*/g,'. ');return (clean.match(/[^.!?]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean)};
+/* Voix de l’enseignant : joue les morceaux enregistrés, un par un. En cas de problème, la voix de synthèse prend le relais. */
+let REC_A=null;
+function playRec(text,rate,urls,done,onstart,opt){
+  const tok=++spkTok;speaking=true;window.speechSynthesis?.cancel();
+  let idx=Math.min(opt.from||0,urls.length-1),first=true;
+  const next=()=>{
+    if(tok!==spkTok)return;
+    if(idx>=urls.length){speaking=false;done&&done(true);return}
+    opt.onpart&&opt.onpart(idx,urls.length);
+    const a=new Audio(urls[idx]);REC_A=a;const me=idx++;
+    a.onplaying=()=>{if(tok===spkTok&&first){first=false;onstart&&onstart(null)}};
+    a.onended=()=>{if(tok===spkTok)setTimeout(next,400)};
+    const ko=()=>{if(tok!==spkTok)return;speak(text,rate,done,first?onstart:null,{...opt,rec:null,from:me})};
+    a.onerror=ko;a.play().catch(ko);
+  };
+  next();
+}
 function speak(text,rate,done,onstart,opt={}){
+  if(opt.rec&&opt.rec.length===splitParts(text).length)return playRec(text,rate,opt.rec,done,onstart,opt);
   const sy=window.speechSynthesis,m=$('#msg');
   const fin=ok=>{speaking=false;done&&done(ok)};
   if(!sy){if(m)m.textContent='La lecture à voix haute n’est pas disponible sur ce navigateur. Utilise Edge ou Chrome.';fin(false);return}
   const tok=++spkTok;sy.cancel();speaking=true;
-  const clean=text.replace(/[«»]/g,'').replace(/\s*\n+\s*/g,'. ');
-  const parts=(clean.match(/[^.!?]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
+  const parts=splitParts(text);
   const go=()=>{
     if(tok!==spkTok)return;
     const cands=frVoices();cands.push(null); // null : voix par défaut du navigateur, en dernier recours
@@ -386,17 +413,26 @@ function speak(text,rate,done,onstart,opt={}){
 const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 function player(d,cfg){
-  const P={idx:0,n:(d.x.replace(/[«»]/g,'').replace(/\s*\n+\s*/g,'. ').match(/[^.!?]+[.!?]*/g)||['x']).filter(x=>x.trim()).length,on:false},pb=$('#play'),bb=$('#back1'),g=$('#grp');
+  const P={idx:0,n:splitParts(d.x).length,on:false},pb=$('#play'),bb=$('#back1'),g=$('#grp');
+  const voice=loadVoice(d);
   const show=()=>{pb.innerHTML=P.on?ICON_PAUSE:ICON_PLAY;pb.setAttribute('aria-label',P.on?'Pause':'Écouter');pb.classList.toggle('on',P.on);g.textContent=`${ME.level<=1?'Groupe':'Phrase'} ${P.idx+1} / ${P.n}`};
-  const play=()=>{P.on=true;show();
+  const play=async()=>{P.on=true;show();const rec=await voice;if(!P.on)return;
     speak(d.x,cfg.rate,ok=>{if(!P.on)return;P.on=false;if(ok){P.idx=0;heard=true}show()},()=>{listens++},
-      {from:P.idx,onpart:(i,n)=>{P.idx=i;P.n=n;show()}})};
+      {from:P.idx,rec,onpart:(i,n)=>{P.idx=i;P.n=n;show()}})};
   const pause=()=>{P.on=false;stopSpeak();show()};
   pb.onclick=()=>P.on?pause():play();
   bb.onclick=()=>{stopSpeak();play()}; // reprend au début du groupe en cours
   show();
 }
-function stopSpeak(){spkTok++;speaking=false;window.speechSynthesis?.cancel()}
+/* Enregistrement validé de l’enseignant pour cette dictée (adresses des morceaux), ou null : on attend au plus 4 secondes */
+const VOICE={};
+const b64blob=(b,m)=>{const s=atob(b.replace(/\s/g,'')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:m})};
+function loadVoice(d){
+  if(d.id in VOICE)return Promise.resolve(VOICE[d.id]);
+  const f=rpc('get_audio',{tok:T(),did:d.id}).then(r=>{const v=r&&r.parts&&r.parts.length===splitParts(d.x).length?r.parts.map(p=>URL.createObjectURL(b64blob(p.b,p.m))):null;VOICE[d.id]=v;return v}).catch(()=>null);
+  return Promise.race([f,new Promise(ok=>setTimeout(()=>ok(null),4000))]);
+}
+function stopSpeak(){spkTok++;speaking=false;window.speechSynthesis?.cancel();if(REC_A){try{REC_A.pause()}catch(_){}REC_A=null}}
 
 function header(){$('#who').textContent=sess?(sess.role==='enseignant'?'Espace enseignant':sess.id):'';$('#logout').hidden=!sess}
 const loading=(t='Chargement…')=>{app.innerHTML=`<p class="loading">${esc(t)}</p>`};
@@ -697,7 +733,7 @@ function model(){
 function teacher(){
   app.innerHTML=`<div class="tabs no-print" role="tablist"><button class="btn" role="tab" aria-selected="${tab==='bord'}" data-t="bord">Tableau de bord</button><button class="btn" role="tab" aria-selected="${tab==='dict'}" data-t="dict">Dictées</button><button class="btn" role="tab" aria-selected="${tab==='mdp'}" data-t="mdp">Mots de passe</button><button class="btn ghost" id="refresh" style="margin-left:auto">Actualiser</button></div><div id="tp"></div>`;
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sel=null;render()});
-  $('#refresh').onclick=()=>{TD=null;render()};
+  $('#refresh').onclick=()=>{TD=null;AUD=null;render()};
   const S=model();
   if(tab==='dict')return dicts(S);
   if(tab==='mdp')return passwords(S);
@@ -830,14 +866,19 @@ function pupil(S,id){
   $('#plv').onchange=async e=>{if(await act('set_level',{uid:id,lv:+e.target.value}))TD.accounts.find(a=>a.id===id).level=+e.target.value};
 }
 
+let AUD=null,OPENLV=new Set();
+const audTag=id=>{const a=AUD&&AUD[id];return !a?'<span class="vtag none">voix de synthèse</span>':a.ok?'<span class="vtag ok">🎙 ma voix · validée</span>':'<span class="vtag wait">🎙 à valider</span>'};
 function dicts(S){
-  $('#tp').innerHTML=`<div class="dgrid"><div class="dl">${[0,1,2,3,4,5,6].map(l=>{const ds=S.dict.filter(d=>d.lv===l);return `<details class="lv"><summary>Niveau ${l} <span class="pill">${ds.length} dictée${ds.length>1?'s':''}</span><span class="note" style="font-weight:400">${esc(LEVELS[l].desc)}</span></summary>${ds.map(d=>`<div class="card"><h3>${esc(d.t)}<span class="note" style="font-weight:400">${d.x.split(/\s+/).length} mots</span><button class="x" data-del="${esc(d.id)}">Supprimer</button></h3><p>${esc(d.x)}</p></div>`).join('')}</details>`}).join('')}</div>
+  if(!AUD){$('#tp').innerHTML='<p class="note">Chargement…</p>';rpc('audio_list',{tok:T()}).then(a=>{AUD=a||{}}).catch(()=>{AUD={}}).then(()=>{if(tab==='dict')dicts(S)});return}
+  $('#tp').innerHTML=`<div class="dgrid"><div class="dl">${[0,1,2,3,4,5,6].map(l=>{const ds=S.dict.filter(d=>d.lv===l),nv=ds.filter(d=>AUD[d.id]&&AUD[d.id].ok).length;return `<details class="lv" data-lv="${l}" ${OPENLV.has(l)?'open':''}><summary>Niveau ${l} <span class="pill">${ds.length} dictée${ds.length>1?'s':''}</span><span class="pill">🎙 ${nv} / ${ds.length}</span><span class="note" style="font-weight:400">${esc(LEVELS[l].desc)}</span></summary>${ds.map(d=>`<div class="card"><h3>${esc(d.t)}<span class="note" style="font-weight:400">${d.x.split(/\s+/).length} mots</span>${audTag(d.id)}<button class="btn ghost small" data-rec="${esc(d.id)}">🎙 Ma voix</button><button class="x" data-del="${esc(d.id)}">Supprimer</button></h3><p>${esc(d.x)}</p></div>`).join('')}</details>`}).join('')}</div>
    <form class="card" id="nf"><h2>Ajouter une dictée</h2>
     <label for="nt">Titre</label><input type="text" id="nt" placeholder="Le jardin" maxlength="120">
     <label for="nl">Niveau</label><select id="nl">${[0,1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>
     <label for="nx">Texte de la dictée</label><textarea class="plain" id="nx" rows="6" maxlength="2000" placeholder="Le jardin est plein de fleurs."></textarea>
     <label for="nh">Mots difficiles (niveaux 1 à 3), séparés par des virgules</label><input type="text" id="nh" placeholder="jardin, fleurs">
     <p class="err" id="nerr"></p><button class="btn" type="submit" id="nadd">Ajouter</button></form></div>`;
+  document.querySelectorAll('details.lv').forEach(x=>x.ontoggle=()=>{x.open?OPENLV.add(+x.dataset.lv):OPENLV.delete(+x.dataset.lv)});
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>recorder(S,S.dict.find(d=>d.id===b.dataset.rec)));
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Confirmer la suppression';return}
     if(await act('delete_dictation',{did:b.dataset.del})){TD.dictations=TD.dictations.filter(d=>d.id!==b.dataset.del);render()}});
@@ -848,6 +889,78 @@ function dicts(S){
     try{const id=await rpc('add_dictation',{tok:T(),lv,title:t,body:x,hints:h});TD.dictations.push({id,lv,t,x,h});render()}
     catch(er){$('#nerr').textContent=er.message;$('#nadd').disabled=false}};
 }
+
+/* ---------- Enregistrement de la voix de l’enseignant ---------- */
+const blob64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
+const recMime=()=>['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+let RC=null;
+async function recorder(S,d){
+  if(RC)closeRec();
+  const parts=splitParts(d.x),n=parts.length,lines=d.x.split('\n').map(x=>x.trim()).filter(Boolean),shown=d.x.includes('\n')&&lines.length===n?lines:parts;
+  RC={d,S,parts,takes:Array(n).fill(null),dirty:false,stream:null,mr:null,cur:-1,ok:false,audio:null};
+  const box=document.createElement('div');box.className='recm';box.id='recm';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Enregistrer ma voix');
+  box.innerHTML=`<div class="recw"><div class="ex-head"><h2>🎙 Ma voix : ${esc(d.t)}</h2><span class="note">Niveau ${d.lv} · ${n} morceau${n>1?'x':''}</span></div>
+   <p class="note">Cliquez sur <b>Enregistrer</b>, lisez le morceau lentement, comme en dictée, puis cliquez sur <b>Arrêter</b>. Vous pouvez aussi utiliser la <b>barre d’espace</b> pour démarrer et arrêter. Réécoutez, recommencez un morceau si besoin, puis validez : les élèves entendront alors votre voix.</p>
+   <ol class="items" id="rl">${shown.map((t,i)=>`<li class="rp" data-i="${i}"><div class="q">${esc(t)}</div><div class="rbtns"><button class="btn small" data-go="${i}">🎙 Enregistrer</button><button class="btn ghost small" data-pl="${i}" disabled>▶ Écouter</button><span class="note" id="rs${i}">pas encore enregistré</span></div></li>`).join('')}</ol>
+   <p class="err" id="rerr" role="alert"></p><p class="note" id="rst" aria-live="polite"></p>
+   <div class="ex-foot" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" id="rall" disabled>▶ Tout écouter</button><button class="btn" id="rok" disabled>✓ Valider</button><button class="btn ghost" id="rdraft" disabled>Garder sans valider</button><button class="x" id="rdel">🗑 Supprimer l’enregistrement</button><span style="flex:1"></span><button class="btn ghost" id="rnext">Dictée suivante →</button><button class="btn ghost" id="rclose">Fermer</button></div></div>`;
+  document.body.appendChild(box);document.body.classList.add('noscroll');
+  const st=t=>{$('#rst').textContent=t},er=t=>{$('#rerr').textContent=t||''};
+  const refresh=()=>{const all=RC.takes.every(Boolean),a=AUD[d.id];
+    RC.takes.forEach((t,i)=>{$(`[data-pl="${i}"]`).disabled=!t;const li=$(`.rp[data-i="${i}"]`);li.classList.toggle('done',!!t);li.classList.toggle('live',RC.cur===i);
+      $(`[data-go="${i}"]`).textContent=RC.cur===i?'⏹ Arrêter':t?'🎙 Recommencer':'🎙 Enregistrer';
+      $('#rs'+i).textContent=RC.cur===i?'● enregistrement en cours…':t?`✓ enregistré (${t.sec.toFixed(1).replace('.',',')} s)`:'pas encore enregistré'});
+    $('#rall').disabled=!all||RC.cur>=0;$('#rok').disabled=!all||RC.cur>=0||(!RC.dirty&&a&&a.ok);$('#rdraft').disabled=!all||RC.cur>=0||!RC.dirty;
+    $('#rdel').disabled=RC.cur>=0||(!a&&!RC.takes.some(Boolean));
+    $('#rok').textContent=!RC.dirty&&a&&a.ok?'✓ Validée':'✓ Valider'};
+  const stopPlay=()=>{if(RC&&RC.audio){RC.audio.pause();RC.audio=null}};
+  const playFrom=(i,chain)=>{stopPlay();const t=RC.takes[i];if(!t)return;const a=new Audio(t.url);RC.audio=a;st(`Écoute du morceau ${i+1} / ${n}…`);
+    a.onended=()=>{if(RC&&RC.audio===a){if(chain&&i+1<n)setTimeout(()=>RC&&RC.audio===a&&playFrom(i+1,true),400);else{RC.audio=null;st('')}}};a.play().catch(()=>er('Impossible de lire le son sur cet ordinateur.'))};
+  const startRec=async i=>{er('');stopPlay();
+    if(!window.MediaRecorder||!navigator.mediaDevices){er('L’enregistrement n’est pas possible sur ce navigateur. Utilisez Edge ou Chrome.');return}
+    try{RC.stream=RC.stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+    catch(e){er('Le micro est refusé ou introuvable. Autorisez le micro (icône à gauche de l’adresse du site), vérifiez qu’il est branché, puis réessayez.');return}
+    if(!RC)return;
+    const mime=recMime(),ch=[],mr=new MediaRecorder(RC.stream,mime?{mimeType:mime,audioBitsPerSecond:48000}:{});RC.mr=mr;RC.cur=i;const t0=Date.now();
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    mr.onstop=()=>{if(!RC)return;const blob=new Blob(ch,{type:mr.mimeType||mime||'audio/webm'});const sec=(Date.now()-t0)/1000;RC.cur=-1;RC.mr=null;
+      if(sec<0.6||!blob.size){er('Enregistrement trop court : recommencez ce morceau.');refresh();return}
+      if(RC.takes[i])URL.revokeObjectURL(RC.takes[i].url);
+      RC.takes[i]={blob,url:URL.createObjectURL(blob),mime:(blob.type||'audio/webm').replace(/\s+/g,''),sec};RC.dirty=true;refresh();
+      const nx=RC.takes.findIndex(x=>!x);if(nx>=0)$(`[data-go="${nx}"]`).focus();else $('#rall').focus();st(nx>=0?`Morceau ${i+1} enregistré. Au suivant !`:'Tous les morceaux sont enregistrés : réécoutez, puis validez.')};
+    mr.start();refresh();st(`Lisez le morceau ${i+1} / ${n}, puis cliquez sur Arrêter.`)};
+  const stopRec=()=>{if(RC&&RC.mr&&RC.mr.state!=='inactive')RC.mr.stop()};
+  const toggle=i=>{if(RC.cur>=0){const was=RC.cur;stopRec();if(was===i)return}startRec(i)};
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>toggle(+b.dataset.go));
+  box.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>playFrom(+b.dataset.pl,false));
+  $('#rall').onclick=()=>playFrom(0,true);
+  RC.key=e=>{if(e.code!=='Space'||!RC||e.target.closest('button,input,textarea'))return;e.preventDefault();if(RC.cur>=0)stopRec();else{const nx=RC.takes.findIndex(x=>!x);startRec(nx>=0?nx:0)}};
+  document.addEventListener('keydown',RC.key);
+  const busy=b=>box.querySelectorAll('.ex-foot button').forEach(x=>x.disabled=b);
+  const upload=async()=>{for(let i=0;i<n;i++){st(`Envoi du morceau ${i+1} / ${n}…`);const t=RC.takes[i];
+      await rpc('save_audio',{tok:T(),did:d.id,part:i,total:n,mime:t.mime,b64:await blob64(t.blob)})}
+    AUD[d.id]={parts:n,ok:false,complet:true};RC.dirty=false;delete VOICE[d.id]};
+  $('#rdraft').onclick=async()=>{er('');busy(true);try{await upload();st('Enregistrement gardé. Les élèves entendront encore la voix de synthèse tant que vous ne l’aurez pas validé.')}catch(e){er(e.message)}busy(false);refresh()};
+  $('#rok').onclick=async()=>{er('');busy(true);try{if(RC.dirty)await upload();await rpc('set_audio_status',{tok:T(),did:d.id,ok:true});AUD[d.id]={parts:n,ok:true,complet:true};delete VOICE[d.id];st('✓ Validé : les élèves entendront votre voix pour cette dictée.')}catch(e){er(e.message)}busy(false);refresh()};
+  $('#rdel').onclick=async()=>{const b=$('#rdel');if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Confirmer la suppression';return}
+    b.dataset.armed='';b.textContent='🗑 Supprimer l’enregistrement';er('');busy(true);
+    try{if(AUD[d.id])await rpc('set_audio_status',{tok:T(),did:d.id,ok:false});delete AUD[d.id];delete VOICE[d.id];RC.takes.forEach(t=>t&&URL.revokeObjectURL(t.url));RC.takes=Array(n).fill(null);RC.dirty=false;st('Enregistrement supprimé : les élèves entendront la voix de synthèse.')}catch(e){er(e.message)}busy(false);refresh()};
+  $('#rclose').onclick=()=>{if(RC.dirty&&!confirm('Vos enregistrements ne sont ni gardés ni validés. Fermer quand même ?'))return;closeRec();dicts(S)};
+  $('#rnext').onclick=()=>{if(RC.dirty&&!confirm('Vos enregistrements ne sont ni gardés ni validés. Passer quand même à la dictée suivante ?'))return;
+    const L=S.dict,k=L.indexOf(d),nx=L.slice(k+1).find(x=>!(AUD[x.id]&&AUD[x.id].ok))||L.find(x=>!(AUD[x.id]&&AUD[x.id].ok));
+    closeRec();if(nx){OPENLV.add(nx.lv);recorder(S,nx)}else dicts(S)};
+  refresh();
+  // Enregistrement déjà présent : on le charge pour pouvoir le réécouter
+  if(AUD[d.id]){st('Chargement de l’enregistrement…');try{const r=await rpc('get_audio',{tok:T(),did:d.id});
+      if(RC&&RC.d===d&&r&&r.parts&&r.parts.length===n){r.parts.forEach((p,i)=>{const blob=b64blob(p.b,p.m);RC.takes[i]={blob,url:URL.createObjectURL(blob),mime:p.m,sec:0}});
+        refresh();RC.takes.forEach((t,i)=>{$('#rs'+i).textContent='✓ enregistré'});st(r.validated?'Enregistrement validé : les élèves entendent votre voix.':'Enregistrement à valider : réécoutez-le, puis validez ou supprimez.')}
+      else if(RC&&RC.d===d)st('L’enregistrement existant est incomplet : enregistrez à nouveau les morceaux.')}
+    catch(e){er(e.message)}}
+  $('[data-go="0"]').focus();
+}
+function closeRec(){if(!RC)return;try{if(RC.mr&&RC.mr.state!=='inactive')RC.mr.stop()}catch(_){}if(RC.audio)RC.audio.pause();
+  if(RC.stream)RC.stream.getTracks().forEach(t=>t.stop());document.removeEventListener('keydown',RC.key);RC.takes.forEach(t=>t&&URL.revokeObjectURL(t.url));RC=null;
+  const b=$('#recm');if(b)b.remove();document.body.classList.remove('noscroll')}
 
 function passwords(S){
   const n=ids.filter(id=>S.pwd[id]).length;
@@ -874,7 +987,7 @@ function passwords(S){
     try{await rpc('set_passwords',{tok:T(),pwds:{enseignant:v}});$('#tpw').value='';$('#terr').textContent='Mot de passe changé.'}catch(e){$('#terr').textContent=e.message}};
 }
 
-$('#logout').onclick=async()=>{stopSpeak();DYS=false;document.body.classList.remove('dys');dysObs&&dysObs.disconnect();const t=T();sess=null;keep();ME=null;choosing=true;TD=null;cur=null;sel=null;render();try{await rpc('logout',{tok:t})}catch(e){}};
+$('#logout').onclick=async()=>{stopSpeak();closeRec();AUD=null;DYS=false;document.body.classList.remove('dys');dysObs&&dysObs.disconnect();const t=T();sess=null;keep();ME=null;choosing=true;TD=null;cur=null;sel=null;render();try{await rpc('logout',{tok:t})}catch(e){}};
 window.speechSynthesis?.getVoices();
 render();
 }
