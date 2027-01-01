@@ -282,7 +282,9 @@ const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\
 const strip=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function idFrom(raw){const n0=norm(raw);if(n0==='enseignant')return 'enseignant';const m=n0.match(/^elevegld0?(\d{1,2})$/);if(!m)return null;const n=+m[1];return n>=1&&n<=31?ids[n-1]:null}
 
-function tok(s){return (s.replace(/[’`]/g,"'").match(/[\p{L}\p{N}'-]+|[.,;:!?«»"—]/gu)||[])}
+/* Les guillemets du clavier (") et les guillemets courbes valent « ou », selon qu’une citation est déjà ouverte ou non. */
+function tok(s){let ouvert=false;return (s.replace(/[’`]/g,"'").replace(/[\u201C\u201D]/g,'"').match(/[\p{L}\p{N}'-]+|[.,;:!?«»"—]/gu)||[])
+  .map(t=>{if(t==='"')t=ouvert?'»':'«';if(t==='«')ouvert=true;if(t==='»')ouvert=false;return t})}
 const isP=t=>!/[\p{L}\p{N}]/u.test(t);
 function join(ts){return ts.map((t,i)=>(i&&!/^[.,]$/.test(t)&&ts[i-1]!=='-'?' ':'')+t).join('').replace(/'/g,'’')}
 /* Dictée réussie pour le passage de niveau : aucune faute, ou une seule faute d’orthographe d’un mot (copiée 5 fois) */
@@ -591,7 +593,8 @@ function work(cfg){
     {const it=(ME.second||[]).find(x=>x.d===d.id&&!x.done);if(it)it.done=true}
     try{sessionStorage.removeItem(dk)}catch(_){}
     correct(r,rid);
-    if(reussie(r)){try{const old=ME.level;ME=await rpc('student_home',{tok:T()});
+    if(reussie(r)){try{const old=ME.level,sc=ME.second;ME=await rpc('student_home',{tok:T()});
+      if(!ME.second&&sc&&sc.length&&sc.every(x=>x.done))ME.second=sc; // seconde chance tout juste terminée : garde de quoi afficher le message
       if(ME.level>old)$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;border:3px solid var(--blue);text-align:center"><h2 style="font-size:28px;color:var(--blue)">🎉 Bravo ! Tu passes au niveau ${ME.level} !</h2><p>Tu as réussi 5 dictées du premier coup. Clique sur « Dictée suivante » pour commencer le niveau ${ME.level}.</p></div>`);
       else if(ME.level>=1){const n=ME.perfect||0;$('#work').insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="margin-bottom:14px;text-align:center"><b>${'★'.repeat(Math.min(n,5))}${'☆'.repeat(5-Math.min(n,5))}</b> ${n} / 5 dictées réussies du premier coup pour passer au niveau suivant.</div>`)}
     }catch(_){}}};
